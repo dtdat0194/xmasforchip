@@ -1,1 +1,30 @@
 # xmasforchip
+
+Interactive gesture-controlled ASCII Christmas tree. The scene is drawn entirely as characters on a fixed grid, with synthesized Web Audio and optional webcam hand tracking.
+
+Live target: [https://dtdat0194.github.io/xmasforchip/](https://dtdat0194.github.io/xmasforchip/)
+
+## Play
+
+Open `index.html` through a local server (camera and modules need HTTP):
+
+```bash
+python3 -m http.server 8080
+```
+
+Then visit `http://localhost:8080/`.
+
+- Top-left hand button opens **how to play**.
+- Sequential gestures unlock the film: fist then open, circle, snap, circle, both hands open, heart.
+- Anytime: rub fingers at the top for snow, twist like a light bulb to spin the tree.
+- No webcam: click rows in the card, or use keys `1`–`6`, `Space` (next stage), `S` (snow), `T` (spin), `A` (12-second auto-play), `R` / `0` (reset).
+
+Query flags: `?auto` starts the film, `?nocam` skips the camera, `?t=8` jumps the auto-play clock.
+
+## GitHub Pages
+
+The site uses relative paths, so it works at `/` and at `/xmasforchip/`. Pushing to `main` deploys through `.github/workflows/pages.yml`. In the repository settings, set Pages to **GitHub Actions**.
+
+## Stack
+
+Plain HTML, CSS, and ES modules. Hand tracking loads `@mediapipe/tasks-vision` from jsDelivr. Sound is synthesized with the Web Audio API.

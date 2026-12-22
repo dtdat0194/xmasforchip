@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#666e7d">
+  <title>xmasforchip</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="ASCII Christmas tree"></canvas>
+
+  <div id="chrome">
+    <button id="guide-btn" type="button" aria-label="how to play" aria-expanded="false" aria-controls="guide">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 11V6a2 2 0 0 0-4 0v5"/>
+        <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
+        <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
+        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+      </svg>
+    </button>
+
+    <aside id="guide" hidden>
+      <p class="k">how to play</p>
+      <ol>
+        <li data-action="stage" data-stage="1"><span class="name">trunk rises</span><span class="how">make a fist, then open your hand</span></li>
+        <li data-action="stage" data-stage="2"><span class="name">tree grows</span><span class="how">one hand open, the other draws a circle with your index finger</span></li>
+        <li data-action="stage" data-stage="3"><span class="name">star shines</span><span class="how">snap your fingers</span></li>
+        <li data-action="stage" data-stage="4"><span class="name">lights on</span><span class="how">draw a circle again</span></li>
+        <li data-action="stage" data-stage="5"><span class="name">gifts pop</span><span class="how">open both hands</span></li>
+        <li data-action="stage" data-stage="6"><span class="name">reindeer runs</span><span class="how">make a heart</span></li>
+      </ol>
+      <p class="k">anytime</p>
+      <ol>
+        <li data-action="snow"><span class="name">let it snow</span><span class="how">reach in from the top and rub your fingers</span></li>
+        <li data-action="spin"><span class="name">tree spins</span><span class="how">twist your hand like a light bulb</span></li>
+      </ol>
+      <p class="ft">
+        one gesture at a time, inside the camera window
+        <span class="tools">
+          <button type="button" data-action="auto">auto-play</button>
+          <button type="button" data-action="camera">camera</button>
+          <button type="button" data-action="reset">reset</button>
+        </span>
+      </p>
+    </aside>
+
+    <div id="cam-wrap" hidden>
+      <video id="cam" playsinline muted autoplay></video>
+      <canvas id="cam-overlay"></canvas>
+      <p id="cam-status"></p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
