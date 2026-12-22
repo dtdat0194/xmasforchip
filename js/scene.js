@@ -25,6 +25,7 @@ const PITCH = HC / WT;
 const LEAD = 0.18;
 const RING_IN = 0.6;
 const HALO = 5;
+const CHALO = 2.35;
 
 export function growthF(t) {
   return easeInOut15(span(t, TL.grow[0], TL.grow[1])) * 1.12;
@@ -66,25 +67,28 @@ export function drawScene(grid, layout, world, state) {
     state.trim = new Float32Array(n);
     state.trh = new Int16Array(n);
     state.dd = new Float32Array(n);
+    state.cd = new Float32Array(n);
   }
   state.tz.fill(-1e9);
   state.th.fill(-1);
   state.dd.fill(99);
+  state.cd.fill(99);
 
   drawSnow(grid, layout, world, state, tA);
   drawStage(grid, layout, state, t, rot, glows);
   drawTrunk(grid, layout, t);
   drawGifts(grid, layout, world, state, t, rot, glows);
   computeDeer(layout, state, t);
+  computeMerry(layout, state);
   drawTree(grid, layout, world, state, t, rot, F, wv, phiC, glows);
-  drawTinsel(grid, layout, world, t, rot, F, glows);
+  drawTinsel(grid, layout, world, t, rot, F, state, glows);
   drawBaubles(grid, layout, world, state, t, rot, F, wv);
   drawRing(grid, layout, world, state, t, F, glows);
   drawDust(grid, layout, world, t, rot, F);
   drawComets(grid, layout, world, t, wv, glows);
-  drawMerryComet(grid, layout, world, state, glows);
   drawStar(grid, layout, t, glows);
   drawDeer(grid, layout, state, t, glows);
+  drawMerryComet(grid, layout, world, state, glows);
 
   grid.halo(glows, tA, AR);
 }
@@ -402,7 +406,11 @@ function drawTree(grid, layout, world, state, t, rot, F, wv, phiC, glows) {
     const x = k % COLS;
     const y = (k / COLS) | 0;
     const kk = state.tk[k];
-    const dim = state.dd[k] >= HALO ? 1 : 1 - (1 - clamp(state.dd[k] / HALO)) * Math.min(1, dg);
+    const deerDim = state.dd[k] >= HALO ? 1 : 1 - (1 - clamp(state.dd[k] / HALO)) * Math.min(1, dg);
+    const cometHalo = state.merryFront || 0;
+    const cometDim = !cometHalo || state.cd[k] >= CHALO ? 1 : 1 - (1 - clamp(state.cd[k] / CHALO)) * cometHalo;
+    const dim = Math.min(deerDim, cometDim);
+    if (cometHalo && state.cd[k] < 0.95) continue;
     const b = dim < 1 ? Math.min(0.2 + 0.8 * dim, state.tb[k] * (0.28 + 0.72 * dim)) : state.tb[k];
     if (state.th[k] >= 0 && dim < 0.55) state.th[k] = -1;
     if (state.th[k] >= 0) {
@@ -454,7 +462,7 @@ function drawBaubles(grid, layout, world, state, t, rot, F, wv) {
     const y = Math.floor(yB - bb.f * TH + bb.yo * Rmax * AR + z * TILT - fall);
     if (x < 2 || y < 2 || x >= COLS - 2 || y >= ROWS - 1 || z < -2) continue;
     const k = y * COLS + x;
-    if (z + 7 < state.tz[k] || state.dd[k] < HALO) continue;
+    if (z + 7 < state.tz[k] || state.dd[k] < HALO || ((state.merryFront || 0) > 0.35 && state.cd[k] < CHALO)) continue;
     const on = clamp((wv * HC - (1 - bb.f) - 0.2) / 0.06);
     const sh = 0.6 + 0.4 * Math.cos(phi + 0.9);
     const red = (l2) => hsl(bb.hue, 78 + 16 * on, (l2 + 10 * on) * (0.65 + 0.35 * sh));
@@ -474,9 +482,9 @@ function drawBaubles(grid, layout, world, state, t, rot, F, wv) {
   }
 }
 
-function drawTinsel(grid, layout, world, t, rot, F, glows) {
+function drawTinsel(grid, layout, world, t, rot, F, state, glows) {
   if (F < 0.18) return;
-  const { cx, Rmax, yB, TH, TILT } = layout;
+  const { cx, Rmax, yB, TH, TILT, COLS, ROWS } = layout;
   for (let ti = 0; ti < world.NT; ti++) {
     const f0 = world.TBs[ti];
     const f1 = world.TBs[ti + 1];
@@ -493,6 +501,9 @@ function drawTinsel(grid, layout, world, t, rot, F, glows) {
       const z = r * Math.cos(a);
       const x = cx + r * Math.sin(a);
       const y = yB - (f + sag) * TH + z * TILT;
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      if ((state.merryFront || 0) > 0.35 && ix >= 0 && iy >= 0 && ix < COLS && iy < ROWS && state.cd[iy * COLS + ix] < CHALO) continue;
       const tw = 0.55 + 0.45 * Math.sin(t * 3.2 + q * 0.2);
       const ch = q % 7 === 0 ? "*" : q % 5 === 0 ? "+" : q % 2 ? "=" : "~";
       const hue = gold ? 46 : 210;
@@ -596,78 +607,221 @@ function drawDust(grid, layout, world, t, rot, F) {
   }
 }
 
-const MERRY = "Merry Xmas Chip";
+const MERRY = "MERRY XMAS CHIP";
+const MERRY_DUR = 7.0;
+const MERRY_FADE = 7.6;
+const FONT4 = {
+  M: ["#..#", "##.#", "#.##", "#..#", "#..#"],
+  E: ["####", "#...", "###.", "#...", "####"],
+  R: ["###.", "#..#", "###.", "#.#.", "#..#"],
+  Y: ["#..#", "#..#", ".##.", ".#..", ".#.."],
+  X: ["#..#", ".##.", ".#..", ".##.", "#..#"],
+  A: [".##.", "#..#", "####", "#..#", "#..#"],
+  S: [".###", "#...", ".##.", "...#", "###."],
+  C: [".###", "#...", "#...", "#...", ".###"],
+  H: ["#..#", "#..#", "####", "#..#", "#..#"],
+  I: ["####", ".#..", ".#..", ".#..", "####"],
+  P: ["###.", "#..#", "###.", "#...", "#..."],
+};
 
-function merryPose(layout, world, u, lag) {
-  const { cx, Rmax, yB, yT, TILT } = layout;
-  const p = Math.max(0, Math.min(1.2, u - lag));
-  const turns = 1.22;
-  const ang = -0.55 + p * turns * TAU;
-  const rx = Rmax * (1.22 + 0.04 * Math.sin(p * TAU));
-  const rz = Rmax * 1.12;
-  const z = rz * Math.cos(ang);
-  const x = cx + rx * Math.sin(ang);
-  const yMid = yT + (yB - yT) * 0.42;
-  const y = yMid + z * TILT * 1.2 + Math.sin(p * TAU * 1.05) * 4.2;
-  return { x, y, z, ang, p };
+function merryBannerWidth() {
+  let w = 0;
+  for (let i = 0; i < MERRY.length; i++) {
+    if (MERRY[i] === " ") w += 3;
+    else {
+      w += 4;
+      if (i < MERRY.length - 1 && MERRY[i + 1] !== " ") w += 1;
+    }
+  }
+  return w;
 }
 
-function merryBehind(layout, world, u, cells) {
-  let lag = 0;
-  let prev = merryPose(layout, world, u, 0);
-  let acc = 0;
-  while (acc < cells && lag < 0.9) {
-    lag += 0.0035;
-    const p = merryPose(layout, world, u, lag);
-    acc += Math.hypot(p.x - prev.x, (p.y - prev.y) * 1.15);
-    prev = p;
+const MERRY_W = merryBannerWidth();
+
+function merryEase(u) {
+  const p = clamp(u);
+  return clamp(p + 0.42 * Math.sin(TAU * p) / TAU);
+}
+
+function merryHead(layout, u) {
+  const { cx, Rmax, yB, yT, TILT } = layout;
+  const p = merryEase(u);
+  const turns = 1.18;
+  const ang = Math.PI + 0.72 + p * turns * TAU;
+  const rx = Rmax * 1.34;
+  const rz = Rmax * 1.2;
+  const z = rz * Math.cos(ang);
+  const x = cx + rx * Math.sin(ang);
+  const yMid = yT + (yB - yT) * 0.4;
+  const y = yMid + z * TILT * 1.05 + Math.sin(p * TAU * 1.1) * 1.6;
+  const dir = Math.cos(ang) >= 0 ? 1 : -1;
+  return { x, y, z, ang, p, dir };
+}
+
+function merryArc(x, left, width) {
+  const nx = ((x + 0.5) - (left + width / 2)) / Math.max(1, width / 2);
+  return (1 - nx * nx) > 0.42 ? -1 : 0;
+}
+
+function merryStageBounds(layout) {
+  const stage0 = layout.SC || 0;
+  return { stage0, stage1: stage0 + PC };
+}
+
+function merryBannerLeft(layout, head) {
+  const { stage0, stage1 } = merryStageBounds(layout);
+  const rx = layout.Rmax * 1.34;
+  const sweep = clamp((head.x - (layout.cx - rx)) / Math.max(1, 2 * rx));
+  const leftMin = stage0 + 3;
+  const leftMax = stage1 - 3 - MERRY_W;
+  return Math.round(leftMin + sweep * Math.max(0, leftMax - leftMin));
+}
+
+function layoutMerryBanner(layout, head) {
+  const cells = [];
+  const occ = new Set();
+  const left = merryBannerLeft(layout, head);
+  const top = Math.round(head.y - 2);
+  let cursor = left;
+  for (let i = 0; i < MERRY.length; i++) {
+    const ch = MERRY[i];
+    if (ch === " ") {
+      cursor += 3;
+      continue;
+    }
+    const glyph = FONT4[ch];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 4; c++) {
+        if (glyph[r][c] !== "#") continue;
+        const x = cursor + c;
+        const y = top + r + merryArc(x, left, MERRY_W);
+        cells.push({ x, y, ch });
+        occ.add(x + "," + y);
+      }
+    }
+    cursor += 4;
+    if (i < MERRY.length - 1 && MERRY[i + 1] !== " ") cursor += 1;
   }
-  return prev;
+  for (const cell of cells) {
+    const edge = !occ.has(cell.x + 1 + "," + cell.y) || !occ.has(cell.x - 1 + "," + cell.y) || !occ.has(cell.x + "," + (cell.y + 1)) || !occ.has(cell.x + "," + (cell.y - 1));
+    cell.glyph = edge ? "#" : "@";
+    cell.edge = edge;
+  }
+  return { cells, occ, left, top, width: MERRY_W };
+}
+
+function computeMerry(layout, state) {
+  const age = (state.now - (state.cometAt || -1e9)) / 1000;
+  state.merryFront = 0;
+  state.merry = null;
+  if (age < 0 || age > MERRY_FADE) return;
+  const u = age / MERRY_DUR;
+  const fade = age < 0.16 ? age / 0.16 : age > 6.7 ? Math.max(0, 1 - (age - 6.7) / 0.9) : 1;
+  if (fade <= 0) return;
+  const head = merryHead(layout, Math.min(1.08, u));
+  const banner = layoutMerryBanner(layout, head);
+  const front = clamp((head.z + layout.Rmax * 0.18) / (layout.Rmax * 0.42));
+  const leadX = banner.left + banner.width + 4;
+  const leadY = banner.top + 2;
+  state.merry = { age, u, fade, head, banner, front, leadX, leadY };
+  state.merryFront = front * fade;
+  if (state.merryFront < 0.08) return;
+  const { COLS, ROWS } = layout;
+  const n = COLS * ROWS;
+  if (!state.cd || state.cd.length !== n) state.cd = new Float32Array(n);
+  for (let y = banner.top - 3; y <= banner.top + 8; y++) {
+    for (let x = banner.left - 3; x <= banner.left + banner.width + 3; x++) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+      const dx = x < banner.left ? banner.left - x : x > banner.left + banner.width - 1 ? x - (banner.left + banner.width - 1) : 0;
+      const dy = y < banner.top ? banner.top - y : y > banner.top + 4 ? y - (banner.top + 4) : 0;
+      const d = Math.hypot(dx, dy);
+      const k = y * COLS + x;
+      if (d < state.cd[k]) state.cd[k] = d;
+    }
+  }
 }
 
 function drawMerryComet(grid, layout, world, state, glows) {
-  const age = (state.now - (state.cometAt || -1e9)) / 1000;
-  if (age < 0 || age > 4.8) return;
-  const u = age / 4.3;
-  const fade = age < 0.18 ? age / 0.18 : age > 4.0 ? Math.max(0, 1 - (age - 4.0) / 0.8) : 1;
-  if (fade <= 0) return;
-  const head = merryPose(layout, world, u, 0);
+  const merry = state.merry;
+  if (!merry) return;
+  const { fade, head, banner, front, leadX, leadY } = merry;
   const hue = 46;
-  const headZ = head.z + (head.z >= 0 ? 18 : 4.2);
-  for (let dx = -2; dx <= 2; dx++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      if (Math.abs(dx) + Math.abs(dy) > 2) continue;
-      grid.put(head.x + dx, head.y + dy, dx === 0 && dy === 0 ? "@" : "*", dx === 0 && dy === 0 ? "#fff6d2" : `hsla(${hue},90%,${78 - Math.abs(dx) * 6}%,${fade.toFixed(3)})`, headZ);
+  const behind = head.z < 0;
+  const showBanner = front >= 0.12;
+  const hx = showBanner ? leadX : head.x;
+  const hy = showBanner ? leadY : head.y;
+  const headZ = behind && !showBanner ? head.z + 1.4 : 92;
+  const tw = 0.62 + 0.38 * Math.sin(state.clock * 14);
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) * 1.4 > 3.4) continue;
+      const core = dx === 0 && dy === 0;
+      grid.put(
+        hx + dx,
+        hy + dy,
+        core ? "@" : Math.abs(dx) + Math.abs(dy) < 2 ? "*" : "+",
+        core ? `hsla(48,96%,98%,${fade.toFixed(3)})` : `hsla(${hue},92%,${86 - Math.abs(dx) * 4}%,${(fade * tw).toFixed(3)})`,
+        headZ
+      );
     }
   }
-  glows.push({ x: head.x, y: head.y, hue, a: 1.45 * fade, rad: 9 });
-  for (let i = 0; i < MERRY.length; i++) {
-    const pose = merryBehind(layout, world, u, 3.2 + i * 2.35);
-    const ch = MERRY[i];
-    if (ch === " ") continue;
-    const front = pose.z >= -Rsafe(layout);
-    const a = fade * (front ? 1 : 0.4);
-    const L = front ? 96 : 68;
-    const z = pose.z + (front ? 24 : 3.2);
-    grid.put(pose.x, pose.y, ch, `hsla(${46 + (i % 3) * 3},88%,${L}%,${a.toFixed(3)})`, z);
-    if (front) {
-      grid.put(pose.x, pose.y - 1, "+", `hsla(46,80%,94%,${(0.7 * a).toFixed(3)})`, z - 0.2);
-      grid.put(pose.x, pose.y + 1, ":", `hsla(46,70%,90%,${(0.5 * a).toFixed(3)})`, z - 0.25);
-      glows.push({ x: pose.x, y: pose.y, hue: 46, a: 0.95 * a, rad: 5.2 });
+  for (let d = 1; d <= 6; d++) {
+    const aa = (1 - d / 7) * fade * tw;
+    grid.put(hx + d + 2, hy, d < 3 ? "-" : ".", `hsla(46,90%,92%,${aa.toFixed(3)})`, headZ - 0.2);
+    grid.put(hx - d - 2, hy, d < 3 ? "-" : ".", `hsla(46,90%,92%,${aa.toFixed(3)})`, headZ - 0.2);
+    if (d <= 4) {
+      grid.put(hx, hy - 1 - d, d < 3 ? "|" : ":", `hsla(46,88%,90%,${aa.toFixed(3)})`, headZ - 0.2);
+      grid.put(hx, hy + 1 + d, d < 3 ? "|" : ":", `hsla(46,88%,90%,${aa.toFixed(3)})`, headZ - 0.2);
     }
   }
-  const tail0 = 3.2 + MERRY.length * 2.35;
-  for (let j = 1; j <= 32; j++) {
-    const pose = merryBehind(layout, world, u, tail0 + j * 1.15);
-    const ageT = j / 32;
-    const ch = ageT < 0.25 ? "*" : ageT < 0.55 ? "+" : ageT < 0.8 ? ":" : ".";
-    const z = pose.z + (pose.z >= 0 ? 16 : 2.6);
-    grid.put(pose.x, pose.y, ch, `hsla(${46 + j},80%,${84 - ageT * 16}%,${((1 - ageT) * 0.9 * fade).toFixed(3)})`, z);
+  glows.push({ x: hx, y: hy, hue, a: 1.55 * fade, rad: 10 });
+  if (showBanner && (Math.abs(hx - head.x) > 2 || Math.abs(hy - head.y) > 2)) {
+    grid.put(head.x, head.y, "*", `hsla(46,90%,92%,${(0.7 * fade).toFixed(3)})`, head.z < 0 ? head.z + 1.2 : 83);
   }
-}
 
-function Rsafe(layout) {
-  return layout.Rmax * 0.08;
+  const tailDir = head.dir;
+  for (let j = 1; j <= 36; j++) {
+    const lagU = Math.max(0, merry.u - j * 0.012);
+    const pose = merryHead(layout, lagU);
+    const ageT = j / 36;
+    const ch = ageT < 0.22 ? "*" : ageT < 0.5 ? "+" : ageT < 0.78 ? ":" : ".";
+    const z = pose.z < 0 ? pose.z + 1.1 : 84 - ageT * 4;
+    const wobble = Math.sin(state.clock * 9 + j) * ageT * 1.4;
+    grid.put(
+      pose.x - tailDir * ageT * 1.2,
+      pose.y + wobble,
+      ch,
+      `hsla(${46 + (j % 5)},88%,${90 - ageT * 14}%,${((1 - ageT) * 0.92 * fade).toFixed(3)})`,
+      z
+    );
+  }
+
+  if (front < 0.12) return;
+
+  const letterZ = 96;
+  const haloZ = 90;
+  const a = fade * front;
+  const tq = Math.floor(state.clock * 10);
+  const { COLS, ROWS } = layout;
+  for (let y = banner.top - 3; y <= banner.top + 8; y++) {
+    for (let x = banner.left - 3; x <= banner.left + banner.width + 2; x++) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+      if (banner.occ.has(x + "," + y)) continue;
+      const edge = x < banner.left - 1 || x > banner.left + banner.width || y < banner.top - 2 || y > banner.top + 6;
+      grid.wipe(x, y, haloZ);
+      if (hash(x, y, tq) < (edge ? 0.42 : 0.28) * a) {
+        grid.put(x, y, edge ? (hash(x, y, tq + 1) < 0.5 ? "+" : ":") : ".", `hsla(46,88%,${edge ? 94 : 86}%,${((edge ? 0.62 : 0.38) * a).toFixed(3)})`, haloZ + 0.4);
+      }
+    }
+  }
+
+  for (const cell of banner.cells) {
+    grid.put(cell.x, cell.y, cell.edge ? "#" : "@", `hsla(46,95%,${cell.edge ? 93 : 98}%,${a.toFixed(3)})`, letterZ);
+    glows.push({ x: cell.x, y: cell.y, hue: 46, a: 0.28 * a, rad: 2.4 });
+  }
+  glows.push({ x: banner.left + banner.width * 0.5, y: banner.top + 2, hue: 46, a: 1.35 * a, rad: 16 });
+  glows.push({ x: banner.left + 8, y: banner.top + 2, hue: 46, a: 0.7 * a, rad: 7 });
+  glows.push({ x: banner.left + banner.width - 8, y: banner.top + 2, hue: 46, a: 0.7 * a, rad: 7 });
 }
 
 function drawComets(grid, layout, world, t, wv, glows) {

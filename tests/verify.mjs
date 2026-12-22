@@ -98,24 +98,31 @@ async function runViewport(name, width, height) {
 
   await page.keyboard.press("m");
   await page.waitForFunction(() => {
-    const set = new Set(window.xmas.grid.chars.filter(Boolean));
-    return ["M", "y", "X", "C", "h", "i", "p"].filter((ch) => set.has(ch)).length >= 5;
-  }, null, { timeout: 4500 }).catch(() => failures.push(name + " comet letters not found on grid"));
-  await page.waitForFunction(() => {
     const chars = window.xmas.grid.chars;
+    const colors = window.xmas.grid.colors;
     const cols = window.xmas.grid.cols;
-    const pts = [];
+    let n = 0;
+    let minX = 1e9;
+    let maxX = -1e9;
+    let minY = 1e9;
+    let maxY = -1e9;
     for (let k = 0; k < chars.length; k++) {
-      if (chars[k] && "MerryXmasChip".includes(chars[k]) && !"oOx".includes(chars[k])) {
-        pts.push({ x: k % cols, y: (k / cols) | 0 });
-      }
+      const ch = chars[k];
+      const color = colors[k] || "";
+      if ((ch !== "@" && ch !== "#") || !color.includes("46,95%")) continue;
+      n++;
+      const x = k % cols;
+      const y = (k / cols) | 0;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
     }
-    if (pts.length < 8) return false;
-    const ys = pts.map((p) => p.y);
-    const xs = pts.map((p) => p.x);
-    return Math.max(...ys) - Math.min(...ys) < 10 && Math.max(...xs) - Math.min(...xs) > 18;
-  }, null, { timeout: 4000 }).catch(() => {});
-  await wait(60);
+    const cx = window.xmas.layout.cx;
+    const mid = (minX + maxX) / 2;
+    return n >= 90 && maxX - minX >= 60 && Math.abs(mid - cx) <= 10 && maxY - minY >= 4 && maxY - minY <= 8;
+  }, null, { timeout: 7000 }).catch(() => failures.push(name + " comet block letters not found on grid"));
+  await wait(40);
   const cometAt = await page.evaluate(() => window.xmas.state.cometAt);
   if (!(cometAt > 0)) failures.push(name + " M comet did not trigger");
   const cues = await page.evaluate(() => window.xmas.audio.cues.map((c) => c.name));

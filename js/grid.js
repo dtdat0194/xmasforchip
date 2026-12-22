@@ -41,6 +41,17 @@ export function createGrid() {
     colors[k] = color;
   }
 
+  function wipe(x, y, z) {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+    const k = y * cols + x;
+    if (z < depth[k]) return;
+    depth[k] = z;
+    chars[k] = "";
+    colors[k] = "";
+  }
+
   function occupied(x, y) {
     x = Math.floor(x);
     y = Math.floor(y);
@@ -140,6 +151,7 @@ export function createGrid() {
     resize,
     clear,
     put,
+    wipe,
     occupied,
     halo,
     paint,
