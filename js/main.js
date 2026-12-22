@@ -113,7 +113,7 @@ function triggerComet() {
   const now = performance.now();
   if (now - state.cometAt < 900) return;
   state.cometAt = now;
-  state.cometNext = now + 9000;
+  state.cometNext = now + 11000;
   audio.play("comet");
 }
 
@@ -178,7 +178,7 @@ function frame(now) {
   if (deerDone && !state.cometAuto) {
     state.cometAuto = true;
     triggerComet();
-  } else if (deerDone && state.now >= state.cometNext && state.now - state.cometAt > 4200) {
+  } else if (deerDone && state.now >= state.cometNext && state.now - state.cometAt > 7800) {
     triggerComet();
   }
 
