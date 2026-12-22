@@ -48,11 +48,11 @@ export function createLayout(canvas, offscreen) {
     state.AR = state.CW / state.CH;
     state.ROWS = state.CH > 0 ? Math.floor(state.H / state.CH) : 10;
     state.cx = state.COLS / 2;
-    state.Rmax = PC * 0.32;
-    state.yB = state.ROWS * 0.698;
-    state.yT = state.ROWS * 0.273;
+    state.Rmax = PC * 0.355;
+    state.yB = state.ROWS * 0.708;
+    state.yT = state.ROWS * 0.248;
     state.TH = state.yB - state.yT;
-    state.floorRow = state.ROWS * 0.845;
+    state.floorRow = state.ROWS * 0.832;
     state.TILT = 0.17 * state.AR;
   }
 

@@ -77,10 +77,12 @@ export function drawScene(grid, layout, world, state) {
   drawGifts(grid, layout, world, state, t, rot, glows);
   computeDeer(layout, state, t);
   drawTree(grid, layout, world, state, t, rot, F, wv, phiC, glows);
+  drawTinsel(grid, layout, world, t, rot, F, glows);
   drawBaubles(grid, layout, world, state, t, rot, F, wv);
   drawRing(grid, layout, world, state, t, F, glows);
   drawDust(grid, layout, world, t, rot, F);
   drawComets(grid, layout, world, t, wv, glows);
+  drawMerryComet(grid, layout, world, state, glows);
   drawStar(grid, layout, t, glows);
   drawDeer(grid, layout, state, t, glows);
 
@@ -278,11 +280,29 @@ function drawGifts(grid, layout, world, state, t, rot, glows) {
         grid.put(x, y, b > 0.6 ? pick("####@", world.gk[i]) : b > 0.35 ? pick("%%%%&", world.gk[i]) : pick("8888&", world.gk[i]), hsl(bh, bs - 14 * (1 - b), 7 + 52 * Math.pow(b, 0.9)), z);
       }
     }
-    const pop = 1 - span(t, TL.gift + gi * GAP, TL.gift + gi * GAP + 0.5);
+    const X = g.cxg * cr + g.czg * sr;
+    const Z = g.czg * cr - g.cxg * sr;
+    const bx = cx + X * Rmax;
+    const by = floorRow + Z * Rmax * GT - g.h * sc * Rmax * AR;
+    const bowZ = Z * Rmax + 1.4;
+    const bowHue = g.rib[0];
+    const bow = [
+      [-1, -2, "\\"], [1, -2, "/"],
+      [-1, -1, "o"], [0, -1, "O"], [1, -1, "o"],
+      [0, 0, "@"],
+    ];
+    for (const [dx, dy, ch] of bow) {
+      grid.put(bx + dx, by + dy, ch, hsl(bowHue, 80, ch === "@" ? 78 : 70), bowZ);
+    }
+    const pop = 1 - span(t, TL.gift + gi * GAP, TL.gift + gi * GAP + 0.55);
     if (pop > 0) {
-      const X = g.cxg * cr + g.czg * sr;
-      const Z = g.czg * cr - g.cxg * sr;
-      glows.push({ x: cx + X * Rmax, y: floorRow + Z * Rmax * GT - 2, hue: 46, a: pop * 1.1, rad: 6 });
+      glows.push({ x: bx, y: by, hue: 46, a: pop * 1.25, rad: 8 });
+      for (let s = 0; s < 14; s++) {
+        const u = 1 - pop;
+        const an = s * 0.45 + gi;
+        const rr = 2 + u * 9;
+        grid.put(bx + Math.cos(an) * rr, by - 1 + Math.sin(an) * rr * 0.7 - u * 3, u < 0.4 ? "*" : u < 0.7 ? "+" : ".", `hsla(${s % 2 ? 46 : hueOf(s / 14)},90%,88%,${pop.toFixed(3)})`, bowZ + 0.4);
+      }
     }
   }
 }
@@ -389,17 +409,18 @@ function drawTree(grid, layout, world, state, t, rot, F, wv, phiC, glows) {
       const wd = state.tlf[k];
       const on = clamp(wd / 0.05);
       const hit = wd < 0.16 ? 1 - wd / 0.16 : 0;
-      const tw = 0.55 + 0.45 * Math.sin(t * 3.1 + kk * 97);
+      const tw = 0.5 + 0.5 * Math.sin(t * 4.2 + kk * 97 + y * 0.18);
+      const cascade = 0.5 + 0.5 * Math.sin(t * 2.4 - (1 - (y / Math.max(1, layout.ROWS))) * 8);
       if (on <= 0) {
-        grid.put(x, y, pick("o*o@", kk * 7), hsl(state.th[k], 85, (46 + 10 * tw) * (0.5 + 0.5 * dim)), state.tz[k]);
+        grid.put(x, y, pick("o*o@", kk * 7), hsl(state.th[k], 88, (50 + 12 * tw) * (0.5 + 0.5 * dim)), state.tz[k]);
         continue;
       }
-      if (isWarm(state.th[k]) && (kk * 13) % 1 < 0.14 && dim >= 1) {
-        grid.put(x, y, "*", hsl(50, 100, 66 + 10 * tw), state.tz[k]);
+      if (isWarm(state.th[k]) && (kk * 13) % 1 < 0.18 && dim >= 1) {
+        grid.put(x, y, "*", hsl(50, 100, 70 + 12 * tw), state.tz[k]);
         continue;
       }
-      grid.put(x, y, hit > 0.4 ? "@" : pick("@o*0", kk * 7), hsl(goldHue(state.th[k]), (isWarm(state.th[k]) ? 66 : 100) - 40 * (1 - dim), Math.min(92, (55 + 9 * tw + hit * 30 - (isWarm(state.th[k]) ? 6 : 0)) * (0.35 + 0.65 * dim))), state.tz[k]);
-      if (dim > 0.5) glows.push({ x, y, hue: state.th[k], a: Math.min(1, b * (0.38 + 0.3 * tw) + hit * 0.6), rad: 1.7 + hit * 1.8 });
+      grid.put(x, y, hit > 0.35 ? "@" : pick("@o*0", kk * 7), hsl(goldHue(state.th[k]), (isWarm(state.th[k]) ? 70 : 100) - 36 * (1 - dim), Math.min(94, (58 + 12 * tw + 8 * cascade + hit * 28 - (isWarm(state.th[k]) ? 4 : 0)) * (0.35 + 0.65 * dim))), state.tz[k]);
+      if (dim > 0.45) glows.push({ x, y, hue: state.th[k], a: Math.min(1, b * (0.46 + 0.34 * tw) + hit * 0.65), rad: 2.0 + hit * 2.0 });
       continue;
     }
     const spark = dim >= 1 && hash(x, y, Math.floor(t * 5)) < 0.004;
@@ -436,7 +457,7 @@ function drawBaubles(grid, layout, world, state, t, rot, F, wv) {
     if (z + 7 < state.tz[k] || state.dd[k] < HALO) continue;
     const on = clamp((wv * HC - (1 - bb.f) - 0.2) / 0.06);
     const sh = 0.6 + 0.4 * Math.cos(phi + 0.9);
-    const red = (l2) => hsl(bb.hue, 74 + 18 * on, (l2 + 8 * on) * (0.65 + 0.35 * sh));
+    const red = (l2) => hsl(bb.hue, 78 + 16 * on, (l2 + 10 * on) * (0.65 + 0.35 * sh));
     const BL = [[40, 46, 44], [34, 32, 24]];
     const BC = ["@@@", "@O@"];
     if (puff) {
@@ -449,7 +470,36 @@ function drawBaubles(grid, layout, world, state, t, rot, F, wv) {
     for (let r2 = 0; r2 < 2; r2++) {
       for (let c2 = 0; c2 < 3; c2++) grid.put(x - 1 + c2, y + r2, BC[r2][c2], red(BL[r2][c2]), z + 7);
     }
-    grid.put(x + 1, y, "*", hsl(bb.hue, 45 - 20 * on, 78 + 14 * on), z + 7.1);
+    grid.put(x + 1, y, "*", hsl(bb.hue, 40 - 16 * on, 82 + 14 * on), z + 7.1);
+  }
+}
+
+function drawTinsel(grid, layout, world, t, rot, F, glows) {
+  if (F < 0.18) return;
+  const { cx, Rmax, yB, TH, TILT } = layout;
+  for (let ti = 0; ti < world.NT; ti++) {
+    const f0 = world.TBs[ti];
+    const f1 = world.TBs[ti + 1];
+    const turns = 2.4 + ti * 0.18;
+    const steps = 96 + ti * 8;
+    const gold = ti % 2 === 0;
+    for (let q = 0; q < steps; q++) {
+      const u = q / (steps - 1);
+      const f = f0 + (f1 - f0) * (0.12 + 0.76 * u);
+      if (F < f + 0.04) continue;
+      const a = u * turns * TAU + rot * 0.92 + ti * 0.8;
+      const sag = 0.012 * Math.sin(u * TAU * 3 + t * 1.4 + ti);
+      const r = (world.treeR(f) * 1.03 + 0.02) * Rmax;
+      const z = r * Math.cos(a);
+      const x = cx + r * Math.sin(a);
+      const y = yB - (f + sag) * TH + z * TILT;
+      const tw = 0.55 + 0.45 * Math.sin(t * 3.2 + q * 0.2);
+      const ch = q % 7 === 0 ? "*" : q % 5 === 0 ? "+" : q % 2 ? "=" : "~";
+      const hue = gold ? 46 : 210;
+      const sat = gold ? 72 : 18;
+      grid.put(x, y, ch, hsl(hue, sat, 62 + 18 * tw), z + 1.35);
+      if (q % 9 === 0) glows.push({ x, y, hue: gold ? 46 : -1, a: 0.28 * tw, rad: 2.2 });
+    }
   }
 }
 
@@ -539,8 +589,85 @@ function drawDust(grid, layout, world, t, rot, F) {
     const z = r * Math.cos(phi);
     const tw = 0.5 + 0.5 * Math.sin(t * 2.5 + d.ph);
     if (tw < 0.35 || f > F) continue;
-    grid.put(cx + r * Math.sin(phi), yB - f * TH + z * TILT, tw > 0.85 ? "*" : tw > 0.6 ? "+" : ".", `hsla(${d.hue},80%,92%,${(tw * (z < 0 ? 0.4 : 0.95)).toFixed(3)})`, z);
+    grid.put(cx + r * Math.sin(phi), yB - f * TH + z * TILT, tw > 0.82 ? "*" : tw > 0.55 ? "+" : ".", `hsla(${d.hue},84%,92%,${(tw * (z < 0 ? 0.45 : 0.98)).toFixed(3)})`, z);
+    if (tw > 0.78 && z > 0) {
+      grid.put(cx + r * Math.sin(phi) + 1, yB - f * TH + z * TILT, ".", `hsla(${d.hue},70%,90%,0.45)`, z - 0.2);
+    }
   }
+}
+
+const MERRY = "Merry Xmas Chip";
+
+function merryPose(layout, world, u, lag) {
+  const { cx, Rmax, yB, yT, TILT } = layout;
+  const p = Math.max(0, Math.min(1.2, u - lag));
+  const turns = 1.22;
+  const ang = -0.55 + p * turns * TAU;
+  const rx = Rmax * (1.22 + 0.04 * Math.sin(p * TAU));
+  const rz = Rmax * 1.12;
+  const z = rz * Math.cos(ang);
+  const x = cx + rx * Math.sin(ang);
+  const yMid = yT + (yB - yT) * 0.42;
+  const y = yMid + z * TILT * 1.2 + Math.sin(p * TAU * 1.05) * 4.2;
+  return { x, y, z, ang, p };
+}
+
+function merryBehind(layout, world, u, cells) {
+  let lag = 0;
+  let prev = merryPose(layout, world, u, 0);
+  let acc = 0;
+  while (acc < cells && lag < 0.9) {
+    lag += 0.0035;
+    const p = merryPose(layout, world, u, lag);
+    acc += Math.hypot(p.x - prev.x, (p.y - prev.y) * 1.15);
+    prev = p;
+  }
+  return prev;
+}
+
+function drawMerryComet(grid, layout, world, state, glows) {
+  const age = (state.now - (state.cometAt || -1e9)) / 1000;
+  if (age < 0 || age > 4.8) return;
+  const u = age / 4.3;
+  const fade = age < 0.18 ? age / 0.18 : age > 4.0 ? Math.max(0, 1 - (age - 4.0) / 0.8) : 1;
+  if (fade <= 0) return;
+  const head = merryPose(layout, world, u, 0);
+  const hue = 46;
+  const headZ = head.z + (head.z >= 0 ? 18 : 4.2);
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      if (Math.abs(dx) + Math.abs(dy) > 2) continue;
+      grid.put(head.x + dx, head.y + dy, dx === 0 && dy === 0 ? "@" : "*", dx === 0 && dy === 0 ? "#fff6d2" : `hsla(${hue},90%,${78 - Math.abs(dx) * 6}%,${fade.toFixed(3)})`, headZ);
+    }
+  }
+  glows.push({ x: head.x, y: head.y, hue, a: 1.45 * fade, rad: 9 });
+  for (let i = 0; i < MERRY.length; i++) {
+    const pose = merryBehind(layout, world, u, 3.2 + i * 2.35);
+    const ch = MERRY[i];
+    if (ch === " ") continue;
+    const front = pose.z >= -Rsafe(layout);
+    const a = fade * (front ? 1 : 0.4);
+    const L = front ? 96 : 68;
+    const z = pose.z + (front ? 24 : 3.2);
+    grid.put(pose.x, pose.y, ch, `hsla(${46 + (i % 3) * 3},88%,${L}%,${a.toFixed(3)})`, z);
+    if (front) {
+      grid.put(pose.x, pose.y - 1, "+", `hsla(46,80%,94%,${(0.7 * a).toFixed(3)})`, z - 0.2);
+      grid.put(pose.x, pose.y + 1, ":", `hsla(46,70%,90%,${(0.5 * a).toFixed(3)})`, z - 0.25);
+      glows.push({ x: pose.x, y: pose.y, hue: 46, a: 0.95 * a, rad: 5.2 });
+    }
+  }
+  const tail0 = 3.2 + MERRY.length * 2.35;
+  for (let j = 1; j <= 32; j++) {
+    const pose = merryBehind(layout, world, u, tail0 + j * 1.15);
+    const ageT = j / 32;
+    const ch = ageT < 0.25 ? "*" : ageT < 0.55 ? "+" : ageT < 0.8 ? ":" : ".";
+    const z = pose.z + (pose.z >= 0 ? 16 : 2.6);
+    grid.put(pose.x, pose.y, ch, `hsla(${46 + j},80%,${84 - ageT * 16}%,${((1 - ageT) * 0.9 * fade).toFixed(3)})`, z);
+  }
+}
+
+function Rsafe(layout) {
+  return layout.Rmax * 0.08;
 }
 
 function drawComets(grid, layout, world, t, wv, glows) {
@@ -597,43 +724,43 @@ function drawStar(grid, layout, t, glows) {
   const stIn = span(t, TL.star[0], TL.star[1]);
   if (stIn <= 0) return;
   const { cx, yT, AR } = layout;
-  const sy = Math.floor(yT) - 2;
+  const sy = Math.floor(yT) - 3;
   const dot = easeOut(span(stIn, 0, 0.3));
   const open = easeOut(span(stIn, 0.22, 1));
   const pulse = 0.5 + 0.5 * Math.sin(t * 1.5);
   const glint = Math.exp(-Math.pow(((t % 3.6) - 0.5) / 0.22, 2)) * open;
-  const Lh = (13 + pulse * 2.2 + glint * 3.2) * open;
-  const SC = (l2, a2) => `hsla(44,66%,${l2 | 0}%,${a2.toFixed(3)})`;
+  const Lh = (20 + pulse * 3.2 + glint * 4.4) * open;
+  const SC = (l2, a2) => `hsla(44,70%,${l2 | 0}%,${a2.toFixed(3)})`;
   for (let k = 0; k < 8; k++) {
     const an = (k * TAU) / 8;
     const dx = Math.cos(an);
     const dy = Math.sin(an);
-    const L = k % 2 ? Lh * 0.5 : Lh;
+    const L = k % 2 ? Lh * 0.55 : Lh;
     const ch = k % 4 === 0 ? "-" : k % 4 === 2 ? "|" : k === 1 || k === 5 ? "\\" : "/";
-    for (let d = 1; d <= L; d += 0.5) {
-      grid.put(cx + dx * d, sy + 0.5 + dy * d * AR, d > L * 0.75 ? (k % 4 === 0 ? "." : ":") : ch, SC(80 - 10 * d / L, (1 - 0.55 * d / L) * (0.88 + 0.12 * Math.sin(d * 0.9 - t * 2.2))), 70);
+    for (let d = 1; d <= L; d += 0.45) {
+      grid.put(cx + dx * d, sy + 0.5 + dy * d * AR, d > L * 0.75 ? (k % 4 === 0 ? "." : ":") : ch, SC(82 - 10 * d / L, (1 - 0.5 * d / L) * (0.9 + 0.1 * Math.sin(d * 0.9 - t * 2.2))), 70);
     }
   }
   for (let k = 0; k < 8; k++) {
-    const an = (k * TAU) / 8 + TAU / 16 + t * 0.2;
-    const L = Lh * 0.32;
-    for (let d = 1.5; d <= L; d += 0.6) {
-      grid.put(cx + Math.cos(an) * d, sy + 0.5 + Math.sin(an) * d * AR, ".", SC(78, 0.7 - 0.5 * d / L), 69);
+    const an = (k * TAU) / 8 + TAU / 16 + t * 0.22;
+    const L = Lh * 0.42;
+    for (let d = 1.4; d <= L; d += 0.5) {
+      grid.put(cx + Math.cos(an) * d, sy + 0.5 + Math.sin(an) * d * AR, d > L * 0.7 ? "." : ":", SC(80, 0.78 - 0.5 * d / L), 69);
     }
   }
-  const core = open > 0.6 ? ["  ###  ", "##@@@##", "  ###  "] : dot > 0.5 ? [" ### ", "#@@@#", " ### "] : ["#@#"];
+  const core = open > 0.6 ? ["   ###   ", " ##@@@## ", "##@@@@@##", " ##@@@## ", "   ###   "] : dot > 0.5 ? ["  ###  ", " #@@@# ", "  ###  "] : ["#@#"];
   core.forEach((row, i, arr) => {
     [...row].forEach((ch, j) => {
-      if (ch !== " ") grid.put(cx - row.length / 2 + j, sy - (arr.length >> 1) + i, ch, ch === "@" ? `hsla(46,60%,${(88 + 6 * pulse) | 0}%,${dot.toFixed(3)})` : SC(70 + 6 * pulse + 6 * glint, dot), 71);
+      if (ch !== " ") grid.put(cx - row.length / 2 + j, sy - (arr.length >> 1) + i, ch, ch === "@" ? `hsla(46,64%,${(90 + 6 * pulse) | 0}%,${dot.toFixed(3)})` : SC(72 + 6 * pulse + 6 * glint, dot), 71);
     });
   });
-  for (let k = 0; k < 16; k++) {
-    const an = (k * TAU) / 16 - t * 0.5;
-    const R5 = 11 + Math.sin(t * 1.3 + k) * 0.8;
+  for (let k = 0; k < 28; k++) {
+    const an = (k * TAU) / 28 - t * 0.55;
+    const R5 = 15 + Math.sin(t * 1.3 + k) * 1.1;
     const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + k * 1.7);
-    if (tw > 0.3) grid.put(cx + Math.cos(an) * R5 * open, sy + 0.5 + Math.sin(an) * R5 * AR * open, tw > 0.85 ? "*" : "+", `hsla(${hueOf(k / 16)},70%,86%,${(tw * open).toFixed(3)})`, 68);
+    if (tw > 0.22) grid.put(cx + Math.cos(an) * R5 * open, sy + 0.5 + Math.sin(an) * R5 * AR * open, tw > 0.82 ? "*" : "+", `hsla(${hueOf(k / 28)},74%,88%,${(tw * open).toFixed(3)})`, 68);
   }
-  glows.push({ x: cx, y: sy + 0.5, hue: 46, a: (0.35 + 0.15 * pulse + 0.2 * glint) * dot, rad: 4 + 6 * open + pulse });
+  glows.push({ x: cx, y: sy + 0.5, hue: 46, a: (0.55 + 0.2 * pulse + 0.25 * glint) * dot, rad: 7 + 9 * open + pulse * 1.4 });
 }
 
 function drawDeer(grid, layout, state, t, glows) {

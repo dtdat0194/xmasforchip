@@ -224,6 +224,12 @@ const SFX = {
     sBed(d, w + 0.04, 0.29, "bandpass", 0.5, (x) => 2000 + 1200 * up(x), (x) => 0.05 * up(x));
     if (!o.nz) o.nz = d.nz;
   },
+  comet(o, w) {
+    sNoise(o, w, 0.85, "bandpass", 420, 2800, 0.7, 0.11, 0.04);
+    sGlide(o, w, 180, 920, 0.7, 0.05, "sine");
+    [7, 9, 10, 12, 14, 16].forEach((i, k) => sBell(o, w + 0.08 + k * 0.07, PENTA(i), 0.07, 1.15, -0.45 + k * 0.16));
+    sBell(o, w + 0.52, PENTA(17), 0.08, 2.2);
+  },
 };
 
 export function createAudio() {
@@ -323,9 +329,19 @@ export function createAudio() {
     }
   }
 
+  function play(name) {
+    mark(name);
+    const o = ensure(true);
+    if (!o || !SFX[name]) return;
+    const fire = () => SFX[name](o, o.ac.currentTime + 0.02);
+    if (o.ac.state === "suspended") o.ac.resume().then(fire).catch(() => {});
+    else fire();
+  }
+
   return {
     unlock() { ensure(true); },
     tick,
+    play,
     cues,
     get live() { return live; },
   };
