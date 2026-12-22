@@ -1,0 +1,191 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: #666e7d;
+  overflow: hidden;
+  color: #eceff4;
+}
+
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#chrome {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+#guide-btn {
+  pointer-events: auto;
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 20, 26, 0.55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+#guide-btn:hover,
+#guide-btn[aria-expanded="true"] {
+  background: rgba(18, 20, 26, 0.78);
+}
+
+#guide {
+  pointer-events: auto;
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  width: min(calc(100vw - 28px), 860px);
+  max-height: calc(100vh - 84px);
+  overflow: auto;
+  padding: 20px 22px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(24, 28, 36, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+
+#guide .k {
+  font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: lowercase;
+  color: #8c95a6;
+  margin: 0 0 8px;
+}
+
+#guide ol {
+  list-style: none;
+  margin: 0 0 18px;
+}
+
+#guide li {
+  display: grid;
+  grid-template-columns: 35% 65%;
+  gap: 12px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+#guide li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+#guide .name {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: #939cad;
+}
+
+#guide .how {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #eceff4;
+}
+
+#guide li:hover .how {
+  color: #fff;
+}
+
+#guide .ft {
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #939cad;
+}
+
+#guide .tools {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+#guide .tools button {
+  border: 0;
+  background: transparent;
+  color: #8c95a6;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  padding: 0;
+}
+
+#guide .tools button:hover {
+  color: #eceff4;
+}
+
+#cam-wrap {
+  pointer-events: auto;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: min(28vw, 168px);
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 20, 26, 0.55);
+}
+
+#cam,
+#cam-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#cam-overlay {
+  pointer-events: none;
+}
+
+#cam-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px 6px;
+  font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: rgba(236, 239, 244, 0.78);
+  background: linear-gradient(transparent, rgba(12, 14, 18, 0.55));
+  text-align: center;
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  #guide {
+    width: min(38vw, 440px);
+  }
+}
