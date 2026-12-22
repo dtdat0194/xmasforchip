@@ -15,9 +15,9 @@ python3 -m http.server 8080
 Then visit `http://localhost:8080/`.
 
 - Top-left hand button opens **how to play**.
-- Sequential gestures unlock the film: fist then open, circle, snap, circle, both hands open, heart.
-- Anytime: rub fingers at the top for snow, twist like a light bulb to spin the tree.
-- No webcam: click rows in the card, or use keys `1`–`6`, `Space` (next stage), `S` (snow), `T` (spin), `A` (12-second auto-play), `R` / `0` (reset).
+- Sequential gestures unlock the film: open both hands, one hand open + one hand spin, snap, twist like a light bulb, clap 3 times, make a heart.
+- Anytime: rub fingers at the top for snow; after lights are on, twist like a light bulb to spin the tree; press `M` for the Merry Xmas Chip comet.
+- No webcam: click rows in the card, or use keys `1`–`6`, `Space` (next stage), `S` (snow), `T` (spin), `M` (comet), `A` (12-second auto-play), `R` / `0` (reset).
 
 Query flags: `?auto` starts the film, `?nocam` skips the camera, `?t=8` jumps the auto-play clock.
 

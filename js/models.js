@@ -1,8 +1,8 @@
 import { TAU, clamp, gauss, hash, hueOf, mulberry32, angDiff } from "./math.js";
 
-export const NP = 150000;
-export const NL = 5000;
-export const GN = 2400;
+export const NP = 168000;
+export const NL = 7200;
+export const GN = 3200;
 
 export const GIFTS = [
   { a: 0.5, rg: 0.9, w: 0.25, d: 0.25, h: 0.23, yaw: 0.5, body: [356, 88], rib: [46, 100] },
@@ -24,7 +24,7 @@ export function buildWorld(seed = 11) {
   const CURV = [];
   const hs = [1.0, 0.92, 0.84, 0.75, 0.66, 0.6].map((v) => v * (0.9 + rnd() * 0.2));
   const sum = hs.reduce((x, y) => x + y, 0);
-  const P = [1.08, 0.8, 0.62, 0.46, 0.32, 0.19];
+  const P = [1.16, 0.86, 0.67, 0.5, 0.35, 0.21];
   const lobeCounts = [13, 11, 10, 8, 7, 6];
 
   for (let i = 0; i < NT; i++) {
@@ -118,7 +118,7 @@ export function buildWorld(seed = 11) {
       const a = rnd() * TAU;
       const row = rnd() < 0.87 ? 0 : 1;
       const R = rimR(ti, a);
-      if (hash(Math.floor((a / TAU) * (9 + ti * 2)), ti, row + 2) < 0.25) {
+      if (hash(Math.floor((a / TAU) * (9 + ti * 2)), ti, row + 2) < 0.12) {
         pao[i] = 0.05;
         continue;
       }
@@ -161,18 +161,27 @@ export function buildWorld(seed = 11) {
     pfr[i] = sgm > 0.78 && u < 0.55 ? Math.pow(rnd(), 1.4) * ((sgm - 0.78) / 0.26) * 1.3 * LB.frost : rnd() < 0.04 ? 0.4 : 0;
   }
 
+  const BAUBLE_HUES = [354, 46, 188, 312, 142, 28, 200];
   const baubles = [];
   for (let ti = 0; ti < NT; ti++) {
-    const count = Math.round(2 + 3.4 * RTs[ti]);
-    const n = Math.min(5, Math.max(2, count));
+    const count = Math.round(3 + 4.6 * RTs[ti]);
+    const n = Math.min(8, Math.max(3, count));
     for (let k = 0; k < n; k++) {
-      const a = ((k + rnd() * 0.6) / n) * TAU + ti;
+      const a = ((k + rnd() * 0.55) / n) * TAU + ti * 0.7;
       const R = rimR(ti, a);
-      baubles.push({ f: TBs[ti] + 0.01, a, rn: R * 0.97, yo: droopAt(ti, a) * R * 0.42 + 0.03, hue: 354, ph: rnd() * TAU, tA: undefined });
+      baubles.push({
+        f: TBs[ti] + 0.008 + (k % 2) * 0.012,
+        a,
+        rn: R * 0.98,
+        yo: droopAt(ti, a) * R * 0.42 + 0.03,
+        hue: BAUBLE_HUES[(k + ti * 2) % BAUBLE_HUES.length],
+        ph: rnd() * TAU,
+        tA: undefined,
+      });
     }
   }
 
-  const gifts = GIFTS.map((g) => ({ ...g, w: g.w * 1.35, d: g.d * 1.35, h: g.h * 1.35 }));
+  const gifts = GIFTS.map((g) => ({ ...g, w: g.w * 1.58, d: g.d * 1.58, h: g.h * 1.58, rg: g.rg * 0.98 }));
   const gN = gifts.length * GN;
   const gox = new Float32Array(gN);
   const goy = new Float32Array(gN);
@@ -204,13 +213,13 @@ export function buildWorld(seed = 11) {
       let top = 0;
       let rib = 0;
       let sh = 1;
-      if (j < 90) {
+      if (j < 140) {
         const th = rnd() * TAU;
-        const rr = Math.sqrt(rnd()) * g.w * 0.26;
+        const rr = Math.sqrt(rnd()) * g.w * 0.3;
         const side = rnd() < 0.5 ? -1 : 1;
-        lx = side * (g.w * 0.16 + rr * Math.cos(th) * 0.7);
-        lz = rr * Math.sin(th) * 0.6;
-        ly = g.h + 0.015 + Math.abs(rr * Math.cos(th)) * 0.5 + rnd() * 0.02;
+        lx = side * (g.w * 0.18 + rr * Math.cos(th) * 0.75);
+        lz = rr * Math.sin(th) * 0.65;
+        ly = g.h + 0.02 + Math.abs(rr * Math.cos(th)) * 0.55 + rnd() * 0.025;
         top = 1;
         rib = 1;
       } else {
@@ -252,13 +261,13 @@ export function buildWorld(seed = 11) {
 
   const dust = [];
   const PAL = [330, 285, 222, 190, 140, 48, 12];
-  for (let k = 0; k < 170; k++) {
+  for (let k = 0; k < 280; k++) {
     dust.push({
       f: rnd(),
       a: rnd() * TAU,
-      r: 0.75 + rnd() * 0.6,
-      v: 0.01 + rnd() * 0.02,
-      w: 0.1 + rnd() * 0.25,
+      r: 0.7 + rnd() * 0.75,
+      v: 0.012 + rnd() * 0.028,
+      w: 0.1 + rnd() * 0.3,
       ph: rnd() * TAU,
       hue: PAL[(rnd() * PAL.length) | 0],
     });

@@ -44,6 +44,9 @@ const state = {
   snowLast: 0,
   spinBase: 0,
   spinAt: -1e9,
+  cometAt: -1e9,
+  cometAuto: false,
+  cometNext: 0,
   want: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
 };
 
@@ -62,6 +65,9 @@ function reset() {
   state.want.fill(-1e9);
   state.spinBase = 0;
   state.spinAt = -1e9;
+  state.cometAt = -1e9;
+  state.cometAuto = false;
+  state.cometNext = 0;
   state.snowAmt = 0;
   state.snowAt = -1e9;
   for (const bb of world.baubles) bb.tA = undefined;
@@ -103,6 +109,14 @@ function triggerSpin() {
   state.spinAt = now;
 }
 
+function triggerComet() {
+  const now = performance.now();
+  if (now - state.cometAt < 900) return;
+  state.cometAt = now;
+  state.cometNext = now + 9000;
+  audio.play("comet");
+}
+
 function setAuto(on) {
   state.mode = on ? "auto" : "gesture";
   reset();
@@ -119,6 +133,7 @@ const ui = createUI({
   onStage: triggerStage,
   onSnow: triggerSnow,
   onSpin: triggerSpin,
+  onComet: triggerComet,
   onAuto: () => setAuto(state.mode !== "auto"),
   onCamera: toggleCamera,
   onReset: reset,
@@ -159,6 +174,14 @@ function frame(now) {
     if (ev.spin) triggerSpin();
   }
 
+  const deerDone = state.T >= 12.15 && (state.gate >= 6 || state.mode === "auto");
+  if (deerDone && !state.cometAuto) {
+    state.cometAuto = true;
+    triggerComet();
+  } else if (deerDone && state.now >= state.cometNext && state.now - state.cometAt > 4200) {
+    triggerComet();
+  }
+
   audio.tick(state.T, state.paused, state.spinAt, state.snowAmt, state.snowAt);
 
   grid.resize(layout.COLS, layout.ROWS);
@@ -184,6 +207,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.key === "s" || e.key === "S") triggerSnow();
   if (e.key === "t" || e.key === "T") triggerSpin();
+  if (e.key === "m" || e.key === "M") triggerComet();
   if (e.key === "a" || e.key === "A") setAuto(state.mode !== "auto");
   if (e.key === "r" || e.key === "R" || e.key === "0") reset();
   if (e.key === "c" || e.key === "C") toggleCamera();
@@ -195,6 +219,7 @@ window.xmas = {
   triggerStage,
   triggerSnow,
   triggerSpin,
+  triggerComet,
   setAuto,
   reset,
   audio,
