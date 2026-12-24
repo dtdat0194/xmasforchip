@@ -59,10 +59,10 @@ async function runViewport(name, width, height) {
   await wait(200);
   const guideText = await page.locator("#guide").innerText();
   for (const needle of [
+    "tree grows & spins",
     "open both hands",
-    "one hand open, one hand spin",
     "snap your fingers",
-    "twist your hand like a light bulb",
+    "twist both hands like light bulbs",
     "clap your hands 3 times",
     "make a heart",
     "reach in from the top and rub your fingers",
@@ -70,15 +70,70 @@ async function runViewport(name, width, height) {
   ]) {
     if (!guideText.toLowerCase().includes(needle)) failures.push(name + " how-to missing: " + needle);
   }
+  if (guideText.toLowerCase().includes("one hand open, one hand spin")) {
+    failures.push(name + " how-to still lists the old one-hand tree spin");
+  }
+  if (guideText.toLowerCase().includes("twist your hand like a light bulb")) {
+    failures.push(name + " how-to still lists a one-hand light-bulb twist");
+  }
   await page.screenshot({ path: `${OUT}/howto_${name}.png` });
   await page.screenshot({ path: `screenshots/howto_${name}.png` });
+  await page.evaluate(() => window.xmas.ui.setOpen(false));
 
-  const holdT = [0, 1.5, 6.15, 6.17, 8.95, 10.5, 12.4];
-  for (let s = 1; s <= 6; s++) {
+  await page.waitForFunction(() => window.xmas.state.T >= 1.4, null, { timeout: 5000 });
+  await wait(200);
+  const idle = await page.evaluate(() => {
+    const { chars, cols } = window.xmas.grid;
+    const { floorRow, yB } = window.xmas.layout;
+    let circle = 0;
+    let above = 0;
+    for (let k = 0; k < chars.length; k++) {
+      const ch = chars[k];
+      if (!ch) continue;
+      const y = (k / cols) | 0;
+      if (y >= floorRow - 18 && y <= floorRow + 18 && ch !== "+") circle++;
+      if (y < floorRow - 32 && ch !== "+" && ch !== ":" && ch !== ".") above++;
+    }
+    return {
+      T: window.xmas.state.T,
+      gate: window.xmas.state.gate,
+      circle,
+      above,
+    };
+  });
+  if (idle.gate !== 0) failures.push(name + " idle gate=" + idle.gate);
+  if (!(idle.T >= 1.4 && idle.T < 1.5)) failures.push(name + " idle T=" + idle.T);
+  if (idle.circle < 80) failures.push(name + " magic circle missing on startup: " + idle.circle);
+  if (idle.above > 0) failures.push(name + " tree/trunk visible on startup: " + idle.above);
+  await page.screenshot({ path: `${OUT}/startup_${name}.png` });
+  await page.screenshot({ path: `screenshots/startup_${name}.png` });
+
+  const holdT = [0, 6.3, 7.3, 10.4, 11.95, 13.6];
+  for (let s = 1; s <= 5; s++) {
     await page.evaluate((n) => window.xmas.triggerStage(n), s);
     await page.waitForFunction((t) => window.xmas.state.T >= t - 0.02, holdT[s], { timeout: 12000 });
     const gate = await page.evaluate(() => window.xmas.state.gate);
     if (gate !== s) failures.push(`${name} stage ${s} gate=${gate}`);
+    if (s === 1) {
+      const grown = await page.evaluate(() => {
+        const { chars, cols } = window.xmas.grid;
+        const { yB, yT } = window.xmas.layout;
+        let foliage = 0;
+        for (let k = 0; k < chars.length; k++) {
+          const ch = chars[k];
+          if (!ch || ch === "+") continue;
+          const y = (k / cols) | 0;
+          if (y >= yT - 4 && y <= yB + 2) foliage++;
+        }
+        return { foliage, rot: window.xmas.state.rot, T: window.xmas.state.T };
+      });
+      if (grown.foliage < 200) failures.push(name + " tree did not grow on stage 1: " + grown.foliage);
+      await wait(350);
+      const rot1 = await page.evaluate(() => window.xmas.state.rot);
+      if (Math.abs(rot1 - grown.rot) < 0.08) failures.push(name + " tree did not spin on stage 1");
+      await page.screenshot({ path: `${OUT}/stage1_${name}.png` });
+      await page.screenshot({ path: `screenshots/stage1_${name}.png` });
+    }
   }
 
   await page.evaluate(() => window.xmas.triggerSnow());
@@ -91,13 +146,18 @@ async function runViewport(name, width, height) {
   const spinAt = await page.evaluate(() => window.xmas.state.spinAt);
   if (!(spinAt > 0)) failures.push(name + " spin did not trigger");
 
-  await page.evaluate(() => window.xmas.ui.setOpen(false));
+  await page.waitForFunction(() => !window.xmas.state.merry, null, { timeout: 12000 }).catch(() => {});
   await wait(200);
   await page.screenshot({ path: `${OUT}/scene_${name}.png` });
   await page.screenshot({ path: `screenshots/scene_${name}.png` });
 
+  await page.evaluate(() => {
+    window.xmas.state.cometAt = -1e9;
+  });
   await page.keyboard.press("m");
   await page.waitForFunction(() => {
+    const merry = window.xmas.state.merry;
+    if (!merry || merry.front < 0.55) return false;
     const chars = window.xmas.grid.chars;
     const colors = window.xmas.grid.colors;
     const cols = window.xmas.grid.cols;
@@ -109,7 +169,7 @@ async function runViewport(name, width, height) {
     for (let k = 0; k < chars.length; k++) {
       const ch = chars[k];
       const color = colors[k] || "";
-      if ((ch !== "@" && ch !== "#") || !color.includes("46,95%")) continue;
+      if ((ch !== "@" && ch !== "#") || !color.includes("48,100%")) continue;
       n++;
       const x = k % cols;
       const y = (k / cols) | 0;
@@ -120,27 +180,55 @@ async function runViewport(name, width, height) {
     }
     const cx = window.xmas.layout.cx;
     const mid = (minX + maxX) / 2;
-    return n >= 90 && maxX - minX >= 60 && Math.abs(mid - cx) <= 10 && maxY - minY >= 4 && maxY - minY <= 8;
-  }, null, { timeout: 7000 }).catch(() => failures.push(name + " comet block letters not found on grid"));
+    return n >= 220 && maxX - minX >= 70 && Math.abs(mid - cx) <= 14 && maxY - minY >= 18 && maxY - minY <= 22;
+  }, null, { timeout: 10000 }).catch(() => failures.push(name + " comet block letters not found on grid"));
   await wait(40);
   const cometAt = await page.evaluate(() => window.xmas.state.cometAt);
   if (!(cometAt > 0)) failures.push(name + " M comet did not trigger");
   const cues = await page.evaluate(() => window.xmas.audio.cues.map((c) => c.name));
   if (!cues.includes("comet")) failures.push(name + " comet audio cue missing: " + cues.join(","));
 
+  const marginNoise = await page.evaluate(() => {
+    const merry = window.xmas.state.merry;
+    if (!merry || !merry.banner) return 9999;
+    const { chars, colors, cols, rows } = window.xmas.grid;
+    const { left, top, width, height, occ } = merry.banner;
+    let noise = 0;
+    for (let y = top - 2; y <= top + height - 1 + 2; y++) {
+      for (let x = left - 2; x <= left + width - 1 + 2; x++) {
+        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+        const k = y * cols + x;
+        const letter = occ.has(x + "," + y);
+        if (letter) {
+          if ((chars[k] !== "@" && chars[k] !== "#") || !(colors[k] || "").includes("48,100%")) noise++;
+        } else if (chars[k]) noise++;
+      }
+    }
+    return noise;
+  });
+  if (marginNoise > 0) failures.push(name + " comet banner margin is not clean: " + marginNoise);
   await page.screenshot({ path: `${OUT}/comet_${name}.png` });
   await page.screenshot({ path: `screenshots/comet_${name}.png` });
 
-  // auto comet after stage 6 hold
+  // auto comet after reindeer hold
   await page.evaluate(() => {
     window.xmas.reset();
     window.xmas.setAuto(true);
   });
-  await page.waitForFunction(() => window.xmas.state.T >= 12.3, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.xmas.state.T >= 13.6, null, { timeout: 20000 });
   await wait(400);
   const autoComet = await page.evaluate(() => window.xmas.state.cometAuto && window.xmas.state.cometAt > 0);
-  if (!autoComet) failures.push(name + " comet did not auto-play after stage 6");
-  await wait(900);
+  if (!autoComet) failures.push(name + " comet did not auto-play after the reindeer");
+  await page.waitForFunction(() => {
+    const chars = window.xmas.grid.chars;
+    const colors = window.xmas.grid.colors;
+    let n = 0;
+    for (let k = 0; k < chars.length; k++) {
+      if ((chars[k] === "@" || chars[k] === "#") && (colors[k] || "").includes("48,100%")) n++;
+    }
+    return n >= 220;
+  }, null, { timeout: 10000 }).catch(() => failures.push(name + " auto comet banner not found"));
+  await wait(200);
   await page.screenshot({ path: `${OUT}/auto_comet_${name}.png` });
   await page.screenshot({ path: `screenshots/auto_comet_${name}.png` });
 
