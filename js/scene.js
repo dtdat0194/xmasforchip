@@ -7,16 +7,17 @@ export const TL = {
   drop: 0.05,
   land: 0.39,
   stage: [0.05, 1.4],
-  trunk: [1.05, 1.5],
-  ring: 1.2,
-  grow: [1.8, 6.15],
-  star: [5.27, 6.17],
-  wave: [5.95, 8.95],
-  gift: 9.0,
-  deer: [10.55, 11.95],
+  trunk: [1.5, 2.05],
+  ring: 1.55,
+  grow: [2.15, 6.25],
+  star: [6.4, 7.3],
+  wave: [7.4, 10.4],
+  gift: 10.45,
+  deer: [12.0, 13.4],
 };
 
-export const HOLDS = [0, 1.5, 6.15, 6.17, 8.95, 10.5, 99];
+export const HOLDS = [1.44, 6.3, 7.3, 10.4, 11.95, 99];
+export const STAGES = 5;
 
 const STG = 0.28;
 const HC = 1.36;
@@ -91,6 +92,7 @@ export function drawScene(grid, layout, world, state) {
   drawMerryComet(grid, layout, world, state, glows);
 
   grid.halo(glows, tA, AR);
+  stampMerryBanner(grid, layout, state);
 }
 
 function drawSnow(grid, layout, world, state, tA) {
@@ -607,40 +609,47 @@ function drawDust(grid, layout, world, t, rot, F) {
   }
 }
 
-const MERRY = "MERRY XMAS CHIP";
-const MERRY_DUR = 7.0;
-const MERRY_FADE = 7.6;
-const FONT4 = {
-  M: ["#..#", "##.#", "#.##", "#..#", "#..#"],
-  E: ["####", "#...", "###.", "#...", "####"],
-  R: ["###.", "#..#", "###.", "#.#.", "#..#"],
-  Y: ["#..#", "#..#", ".##.", ".#..", ".#.."],
-  X: ["#..#", ".##.", ".#..", ".##.", "#..#"],
-  A: [".##.", "#..#", "####", "#..#", "#..#"],
-  S: [".###", "#...", ".##.", "...#", "###."],
-  C: [".###", "#...", "#...", "#...", ".###"],
-  H: ["#..#", "#..#", "####", "#..#", "#..#"],
-  I: ["####", ".#..", ".#..", ".#..", "####"],
-  P: ["###.", "#..#", "###.", "#...", "#..."],
+const MERRY_LINES = ["MERRY XMAS", "CHIP"];
+const MERRY_DUR = 8.2;
+const MERRY_FADE = 8.9;
+const GLYPH_W = 7;
+const GLYPH_H = 9;
+const LETTER_GAP = 2;
+const WORD_GAP = 4;
+const LINE_GAP = 3;
+const BANNER_MARGIN = 2;
+const FONT7 = {
+  M: ["##...##", "###.###", "###.###", "##.#.##", "##...##", "##...##", "##...##", "##...##", "##...##"],
+  E: ["#######", "##.....", "##.....", "##.....", "######.", "##.....", "##.....", "##.....", "#######"],
+  R: ["######.", "##...##", "##...##", "##...##", "######.", "##.##..", "##..##.", "##...##", "##...##"],
+  Y: ["##...##", "##...##", ".##.##.", "..###..", "...#...", "...#...", "...#...", "...#...", "...#..."],
+  X: ["##...##", ".##.##.", "..###..", "...#...", "..###..", ".##.##.", "##...##", "##...##", "##...##"],
+  A: ["..###..", ".##.##.", "##...##", "##...##", "#######", "##...##", "##...##", "##...##", "##...##"],
+  S: [".######", "##.....", "##.....", ".###...", "..###..", "....##.", ".....##", ".....##", "######."],
+  C: [".######", "##.....", "##.....", "##.....", "##.....", "##.....", "##.....", "##.....", ".######"],
+  H: ["##...##", "##...##", "##...##", "##...##", "#######", "##...##", "##...##", "##...##", "##...##"],
+  I: ["#######", "...#...", "...#...", "...#...", "...#...", "...#...", "...#...", "...#...", "#######"],
+  P: ["######.", "##...##", "##...##", "##...##", "######.", "##.....", "##.....", "##.....", "##....."],
 };
 
-function merryBannerWidth() {
+function merryLineWidth(line) {
   let w = 0;
-  for (let i = 0; i < MERRY.length; i++) {
-    if (MERRY[i] === " ") w += 3;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === " ") w += WORD_GAP;
     else {
-      w += 4;
-      if (i < MERRY.length - 1 && MERRY[i + 1] !== " ") w += 1;
+      w += GLYPH_W;
+      if (i < line.length - 1 && line[i + 1] !== " ") w += LETTER_GAP;
     }
   }
   return w;
 }
 
-const MERRY_W = merryBannerWidth();
+const MERRY_W = Math.max(...MERRY_LINES.map(merryLineWidth));
+const MERRY_H = MERRY_LINES.length * GLYPH_H + (MERRY_LINES.length - 1) * LINE_GAP;
 
 function merryEase(u) {
   const p = clamp(u);
-  return clamp(p + 0.42 * Math.sin(TAU * p) / TAU);
+  return clamp(p + 0.68 * Math.sin(TAU * p) / TAU);
 }
 
 function merryHead(layout, u) {
@@ -658,11 +667,6 @@ function merryHead(layout, u) {
   return { x, y, z, ang, p, dir };
 }
 
-function merryArc(x, left, width) {
-  const nx = ((x + 0.5) - (left + width / 2)) / Math.max(1, width / 2);
-  return (1 - nx * nx) > 0.42 ? -1 : 0;
-}
-
 function merryStageBounds(layout) {
   const stage0 = layout.SC || 0;
   return { stage0, stage1: stage0 + PC };
@@ -672,8 +676,8 @@ function merryBannerLeft(layout, head) {
   const { stage0, stage1 } = merryStageBounds(layout);
   const rx = layout.Rmax * 1.34;
   const sweep = clamp((head.x - (layout.cx - rx)) / Math.max(1, 2 * rx));
-  const leftMin = stage0 + 3;
-  const leftMax = stage1 - 3 - MERRY_W;
+  const leftMin = stage0 + BANNER_MARGIN + 1;
+  const leftMax = stage1 - BANNER_MARGIN - 1 - MERRY_W;
   return Math.round(leftMin + sweep * Math.max(0, leftMax - leftMin));
 }
 
@@ -681,33 +685,38 @@ function layoutMerryBanner(layout, head) {
   const cells = [];
   const occ = new Set();
   const left = merryBannerLeft(layout, head);
-  const top = Math.round(head.y - 2);
-  let cursor = left;
-  for (let i = 0; i < MERRY.length; i++) {
-    const ch = MERRY[i];
-    if (ch === " ") {
-      cursor += 3;
-      continue;
-    }
-    const glyph = FONT4[ch];
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 4; c++) {
-        if (glyph[r][c] !== "#") continue;
-        const x = cursor + c;
-        const y = top + r + merryArc(x, left, MERRY_W);
-        cells.push({ x, y, ch });
-        occ.add(x + "," + y);
+  const top = Math.round(head.y - MERRY_H / 2);
+  for (let li = 0; li < MERRY_LINES.length; li++) {
+    const line = MERRY_LINES[li];
+    const lineW = merryLineWidth(line);
+    let cursor = left + Math.round((MERRY_W - lineW) / 2);
+    const rowTop = top + li * (GLYPH_H + LINE_GAP);
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === " ") {
+        cursor += WORD_GAP;
+        continue;
       }
+      const glyph = FONT7[ch];
+      for (let r = 0; r < GLYPH_H; r++) {
+        for (let c = 0; c < GLYPH_W; c++) {
+          if (glyph[r][c] !== "#") continue;
+          const x = cursor + c;
+          const y = rowTop + r;
+          cells.push({ x, y, ch });
+          occ.add(x + "," + y);
+        }
+      }
+      cursor += GLYPH_W;
+      if (i < line.length - 1 && line[i + 1] !== " ") cursor += LETTER_GAP;
     }
-    cursor += 4;
-    if (i < MERRY.length - 1 && MERRY[i + 1] !== " ") cursor += 1;
   }
   for (const cell of cells) {
     const edge = !occ.has(cell.x + 1 + "," + cell.y) || !occ.has(cell.x - 1 + "," + cell.y) || !occ.has(cell.x + "," + (cell.y + 1)) || !occ.has(cell.x + "," + (cell.y - 1));
     cell.glyph = edge ? "#" : "@";
     cell.edge = edge;
   }
-  return { cells, occ, left, top, width: MERRY_W };
+  return { cells, occ, left, top, width: MERRY_W, height: MERRY_H };
 }
 
 function computeMerry(layout, state) {
@@ -716,29 +725,61 @@ function computeMerry(layout, state) {
   state.merry = null;
   if (age < 0 || age > MERRY_FADE) return;
   const u = age / MERRY_DUR;
-  const fade = age < 0.16 ? age / 0.16 : age > 6.7 ? Math.max(0, 1 - (age - 6.7) / 0.9) : 1;
+  const fade = age < 0.18 ? age / 0.18 : age > 7.7 ? Math.max(0, 1 - (age - 7.7) / 1.2) : 1;
   if (fade <= 0) return;
   const head = merryHead(layout, Math.min(1.08, u));
   const banner = layoutMerryBanner(layout, head);
   const front = clamp((head.z + layout.Rmax * 0.18) / (layout.Rmax * 0.42));
-  const leadX = banner.left + banner.width + 4;
-  const leadY = banner.top + 2;
+  const leadX = banner.left + banner.width + 10;
+  const leadY = banner.top - 4;
   state.merry = { age, u, fade, head, banner, front, leadX, leadY };
   state.merryFront = front * fade;
   if (state.merryFront < 0.08) return;
   const { COLS, ROWS } = layout;
   const n = COLS * ROWS;
   if (!state.cd || state.cd.length !== n) state.cd = new Float32Array(n);
-  for (let y = banner.top - 3; y <= banner.top + 8; y++) {
-    for (let x = banner.left - 3; x <= banner.left + banner.width + 3; x++) {
+  for (let y = banner.top - BANNER_MARGIN - 1; y <= banner.top + banner.height + BANNER_MARGIN; y++) {
+    for (let x = banner.left - BANNER_MARGIN - 1; x <= banner.left + banner.width + BANNER_MARGIN; x++) {
       if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
       const dx = x < banner.left ? banner.left - x : x > banner.left + banner.width - 1 ? x - (banner.left + banner.width - 1) : 0;
-      const dy = y < banner.top ? banner.top - y : y > banner.top + 4 ? y - (banner.top + 4) : 0;
+      const dy = y < banner.top ? banner.top - y : y > banner.top + banner.height - 1 ? y - (banner.top + banner.height - 1) : 0;
       const d = Math.hypot(dx, dy);
       const k = y * COLS + x;
       if (d < state.cd[k]) state.cd[k] = d;
     }
   }
+}
+
+function merryBannerVisible(state) {
+  const merry = state.merry;
+  return merry && merry.front >= 0.12;
+}
+
+function wipeMerryMargin(grid, layout, banner) {
+  const { COLS, ROWS } = layout;
+  const haloZ = 90;
+  for (let y = banner.top - BANNER_MARGIN; y <= banner.top + banner.height - 1 + BANNER_MARGIN; y++) {
+    for (let x = banner.left - BANNER_MARGIN; x <= banner.left + banner.width - 1 + BANNER_MARGIN; x++) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
+      if (banner.occ.has(x + "," + y)) continue;
+      grid.wipe(x, y, haloZ);
+    }
+  }
+}
+
+function paintMerryLetters(grid, banner, fade, front) {
+  const a = Math.max(0.72, fade * front);
+  const letterZ = 96;
+  for (const cell of banner.cells) {
+    grid.put(cell.x, cell.y, cell.edge ? "#" : "@", hsl(48, 100, cell.edge ? 94 : 98, a), letterZ);
+  }
+}
+
+function stampMerryBanner(grid, layout, state) {
+  if (!merryBannerVisible(state)) return;
+  const { fade, banner, front } = state.merry;
+  wipeMerryMargin(grid, layout, banner);
+  paintMerryLetters(grid, banner, fade, front);
 }
 
 function drawMerryComet(grid, layout, world, state, glows) {
@@ -798,30 +839,8 @@ function drawMerryComet(grid, layout, world, state, glows) {
 
   if (front < 0.12) return;
 
-  const letterZ = 96;
-  const haloZ = 90;
-  const a = fade * front;
-  const tq = Math.floor(state.clock * 10);
-  const { COLS, ROWS } = layout;
-  for (let y = banner.top - 3; y <= banner.top + 8; y++) {
-    for (let x = banner.left - 3; x <= banner.left + banner.width + 2; x++) {
-      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
-      if (banner.occ.has(x + "," + y)) continue;
-      const edge = x < banner.left - 1 || x > banner.left + banner.width || y < banner.top - 2 || y > banner.top + 6;
-      grid.wipe(x, y, haloZ);
-      if (hash(x, y, tq) < (edge ? 0.42 : 0.28) * a) {
-        grid.put(x, y, edge ? (hash(x, y, tq + 1) < 0.5 ? "+" : ":") : ".", `hsla(46,88%,${edge ? 94 : 86}%,${((edge ? 0.62 : 0.38) * a).toFixed(3)})`, haloZ + 0.4);
-      }
-    }
-  }
-
-  for (const cell of banner.cells) {
-    grid.put(cell.x, cell.y, cell.edge ? "#" : "@", `hsla(46,95%,${cell.edge ? 93 : 98}%,${a.toFixed(3)})`, letterZ);
-    glows.push({ x: cell.x, y: cell.y, hue: 46, a: 0.28 * a, rad: 2.4 });
-  }
-  glows.push({ x: banner.left + banner.width * 0.5, y: banner.top + 2, hue: 46, a: 1.35 * a, rad: 16 });
-  glows.push({ x: banner.left + 8, y: banner.top + 2, hue: 46, a: 0.7 * a, rad: 7 });
-  glows.push({ x: banner.left + banner.width - 8, y: banner.top + 2, hue: 46, a: 0.7 * a, rad: 7 });
+  wipeMerryMargin(grid, layout, banner);
+  paintMerryLetters(grid, banner, fade, front);
 }
 
 function drawComets(grid, layout, world, t, wv, glows) {

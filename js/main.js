@@ -1,7 +1,7 @@
 import { createLayout } from "./layout.js";
 import { createGrid } from "./grid.js";
 import { buildWorld } from "./models.js";
-import { drawScene, HOLDS, spinKickAmount, growthF } from "./scene.js";
+import { drawScene, HOLDS, STAGES, TL, spinKickAmount, growthF } from "./scene.js";
 import { createAudio } from "./audio.js";
 import { createHands } from "./hands.js";
 import { createGestures } from "./gestures.js";
@@ -80,7 +80,7 @@ function reset() {
 }
 
 function triggerStage(n) {
-  if (n < 1 || n > 6) return;
+  if (n < 1 || n > STAGES) return;
   if (state.mode !== "gesture") {
     state.mode = "gesture";
   }
@@ -93,6 +93,7 @@ function triggerStage(n) {
     state.stageBase = state.T;
     state.stageT0 = performance.now();
     gestures.afterStage(performance.now());
+    if (n === 1) triggerSpin();
   }
 }
 
@@ -103,7 +104,7 @@ function triggerSnow() {
 }
 
 function triggerSpin() {
-  if (state.T < 1.8 && state.gate < 2) return;
+  if (state.mode !== "auto" && state.gate < 1) return;
   const now = performance.now();
   state.spinBase += spinKickAmount((now - state.spinAt) / 1000);
   state.spinAt = now;
@@ -120,7 +121,7 @@ function triggerComet() {
 function setAuto(on) {
   state.mode = on ? "auto" : "gesture";
   reset();
-  if (on) state.gate = 6;
+  if (on) state.gate = STAGES;
 }
 
 async function toggleCamera() {
@@ -150,14 +151,14 @@ function frame(now) {
     if (state.mode === "auto") {
       state.T = (now - state.t0) / 1000;
     } else if (state.gate === 0) {
-      state.T = 0;
+      state.T = Math.min(HOLDS[0], (now - state.t0) / 1000);
     } else {
       const cap = HOLDS[state.gate];
       state.T = Math.min(cap, state.stageBase + (now - state.stageT0) / 1000);
     }
   } else {
     state.stageT0 = now - (state.T - state.stageBase) * 1000;
-    if (state.mode === "auto") state.t0 = now - state.T * 1000;
+    if (state.mode === "auto" || state.gate === 0) state.t0 = now - state.T * 1000;
   }
   const spin = spinKickAmount((now - state.spinAt) / 1000);
   state.rot = state.clock * 0.5 + state.spinBase + spin;
@@ -174,7 +175,7 @@ function frame(now) {
     if (ev.spin) triggerSpin();
   }
 
-  const deerDone = state.T >= 12.15 && (state.gate >= 6 || state.mode === "auto");
+  const deerDone = state.T >= TL.deer[1] + 0.2 && (state.gate >= STAGES || state.mode === "auto");
   if (deerDone && !state.cometAuto) {
     state.cometAuto = true;
     triggerComet();
@@ -193,10 +194,10 @@ function frame(now) {
 window.addEventListener("pointerdown", unlock);
 window.addEventListener("keydown", (e) => {
   unlock();
-  if (e.key >= "1" && e.key <= "6") triggerStage(+e.key);
+  if (e.key >= "1" && e.key <= String(STAGES)) triggerStage(+e.key);
   if (e.key === " " || e.code === "Space") {
     e.preventDefault();
-    if (state.mode === "gesture") triggerStage(Math.min(6, state.gate + 1));
+    if (state.mode === "gesture") triggerStage(Math.min(STAGES, state.gate + 1));
     else if (state.paused) {
       state.t0 += performance.now() - state.pauseAt;
       state.paused = false;
@@ -236,7 +237,7 @@ if (params.has("t")) {
   const jump = +params.get("t");
   if (jump > 0) {
     state.mode = "auto";
-    state.gate = 6;
+    state.gate = STAGES;
     state.T = jump;
     state.t0 = performance.now() - jump * 1000;
   }
