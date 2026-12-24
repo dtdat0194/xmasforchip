@@ -104,7 +104,16 @@ function feed(gest, frames) {
   assert(g.upright, "synthetic open hand is upright");
 }
 
-// 1. open both hands
+// 1. show a hand -> ring appears
+{
+  const g = createGestures();
+  g.reset(0);
+  const a = pack(openHand(0.5, 0.48));
+  let ev = { stage: 0 };
+  for (let i = 0; i < 8; i++) ev = g.detect([a], 250 + i * 40, 0, false);
+  assert(ev.stage === 1, "showing one hand reveals the magic ring");
+}
+
 {
   const g = createGestures();
   g.reset(0);
@@ -112,7 +121,7 @@ function feed(gest, frames) {
   const b = pack(openHand(0.68, 0.48));
   let ev = { stage: 0 };
   for (let i = 0; i < 8; i++) ev = g.detect([a, b], 250 + i * 40, 0, false);
-  assert(ev.stage === 1, "open both hands grows the tree");
+  assert(ev.stage === 1, "showing both hands from empty still only reveals the ring");
 }
 
 {
@@ -120,45 +129,76 @@ function feed(gest, frames) {
   g.reset(0);
   const a = pack(openHand(0.5, 0.48));
   let ev = { stage: 0 };
-  for (let i = 0; i < 8; i++) ev = g.detect([a], 250 + i * 40, 0, false);
-  assert(ev.stage === 0, "a single open hand does not grow the tree");
-}
-
-// 2. snap
-{
-  const g = createGestures();
-  g.reset(0);
-  let stage = 0;
-  for (let i = 0; i < 4; i++) {
-    const ev = g.detect([pack(pinchHand(0.5, 0.5, 0.12, true))], 300 + i * 33, 1, true);
-    if (ev.stage) stage = ev.stage;
-  }
-  for (let i = 0; i < 4; i++) {
-    const ev = g.detect([pack(pinchHand(0.5, 0.5, 0.12, false))], 450 + i * 33, 1, true);
-    if (ev.stage) stage = ev.stage;
-  }
-  assert(stage === 2, "pinch then rapid separate triggers snap");
+  ev = g.detect([a], 250, 0, false);
+  ev = g.detect([a], 290, 0, false);
+  ev = g.detect([], 330, 0, false);
+  for (let i = 0; i < 3; i++) ev = g.detect([a], 370 + i * 40, 0, false);
+  assert(ev.stage === 0, "a brief hand flash does not reveal the ring");
 }
 
 {
   const g = createGestures();
   g.reset(0);
   let ev = { stage: 0 };
-  for (let i = 0; i < 16; i++) ev = g.detect([pack(openHand(0.5, 0.5))], 300 + i * 33, 1, true);
+  for (let i = 0; i < 8; i++) ev = g.detect([], 250 + i * 40, 0, false);
+  assert(ev.stage === 0, "no hands keeps the empty sky");
+}
+
+// 2. open both hands
+{
+  const g = createGestures();
+  g.reset(0);
+  const a = pack(openHand(0.32, 0.48));
+  const b = pack(openHand(0.68, 0.48));
+  let ev = { stage: 0 };
+  for (let i = 0; i < 8; i++) ev = g.detect([a, b], 250 + i * 40, 1, false);
+  assert(ev.stage === 2, "open both hands grows the tree");
+}
+
+{
+  const g = createGestures();
+  g.reset(0);
+  const a = pack(openHand(0.5, 0.48));
+  let ev = { stage: 0 };
+  for (let i = 0; i < 8; i++) ev = g.detect([a], 250 + i * 40, 1, false);
+  assert(ev.stage === 0, "a single open hand does not grow the tree");
+}
+
+// 3. snap
+{
+  const g = createGestures();
+  g.reset(0);
+  let stage = 0;
+  for (let i = 0; i < 4; i++) {
+    const ev = g.detect([pack(pinchHand(0.5, 0.5, 0.12, true))], 300 + i * 33, 2, true);
+    if (ev.stage) stage = ev.stage;
+  }
+  for (let i = 0; i < 4; i++) {
+    const ev = g.detect([pack(pinchHand(0.5, 0.5, 0.12, false))], 450 + i * 33, 2, true);
+    if (ev.stage) stage = ev.stage;
+  }
+  assert(stage === 3, "pinch then rapid separate triggers snap");
+}
+
+{
+  const g = createGestures();
+  g.reset(0);
+  let ev = { stage: 0 };
+  for (let i = 0; i < 16; i++) ev = g.detect([pack(openHand(0.5, 0.5))], 300 + i * 33, 2, true);
   assert(ev.stage === 0, "resting open hand does not false-trigger snap");
 }
 
-// 3. twist both hands like light bulbs
+// 4. twist both hands like light bulbs
 {
   const g = createGestures();
   g.reset(0);
   let stage = 0;
   for (let i = 0; i < 10; i++) {
     const k = i / 9;
-    const ev = g.detect([twistPack(0.32, 0.48, k), twistPack(0.68, 0.48, k)], 300 + i * 40, 2, true);
-    if (ev.stage === 3) stage = 3;
+    const ev = g.detect([twistPack(0.32, 0.48, k), twistPack(0.68, 0.48, k)], 300 + i * 40, 3, true);
+    if (ev.stage === 4) stage = 4;
   }
-  assert(stage === 3, "twisting both raised hands turns the lights on");
+  assert(stage === 4, "twisting both raised hands turns the lights on");
 }
 
 {
@@ -167,8 +207,8 @@ function feed(gest, frames) {
   let stage = 0;
   for (let i = 0; i < 10; i++) {
     const k = i / 9;
-    const ev = g.detect([twistPack(0.5, 0.48, k)], 300 + i * 40, 2, true);
-    if (ev.stage === 3) stage = 3;
+    const ev = g.detect([twistPack(0.5, 0.48, k)], 300 + i * 40, 3, true);
+    if (ev.stage === 4) stage = 4;
   }
   assert(stage === 0, "twisting a single hand does not turn the lights on");
 }
@@ -180,8 +220,8 @@ function feed(gest, frames) {
   for (let i = 0; i < 10; i++) {
     const k = i / 9;
     const still = pack(openHand(0.68, 0.48));
-    const ev = g.detect([twistPack(0.32, 0.48, k), still], 300 + i * 40, 2, true);
-    if (ev.stage === 3) stage = 3;
+    const ev = g.detect([twistPack(0.32, 0.48, k), still], 300 + i * 40, 3, true);
+    if (ev.stage === 4) stage = 4;
   }
   assert(stage === 0, "twisting one hand while the other stays still does not turn the lights on");
 }
@@ -192,7 +232,7 @@ function feed(gest, frames) {
   let spun = false;
   for (let i = 0; i < 10; i++) {
     const k = i / 9;
-    const ev = g.detect([twistPack(0.32, 0.48, k), twistPack(0.68, 0.48, k)], 300 + i * 40, 3, true);
+    const ev = g.detect([twistPack(0.32, 0.48, k), twistPack(0.68, 0.48, k)], 300 + i * 40, 4, true);
     if (ev.spin) spun = true;
   }
   assert(spun, "after lights on, twisting both hands spins the tree");
@@ -204,13 +244,13 @@ function feed(gest, frames) {
   let spun = false;
   for (let i = 0; i < 10; i++) {
     const k = i / 9;
-    const ev = g.detect([twistPack(0.5, 0.48, k)], 300 + i * 40, 3, true);
+    const ev = g.detect([twistPack(0.5, 0.48, k)], 300 + i * 40, 4, true);
     if (ev.spin) spun = true;
   }
   assert(!spun, "after lights on, twisting a single hand does not spin the tree");
 }
 
-// 4. clap 3 times
+// 5. clap 3 times
 {
   const g = createGestures();
   g.reset(0);
@@ -218,17 +258,17 @@ function feed(gest, frames) {
   let t = 300;
   for (let c = 0; c < 3; c++) {
     for (let i = 0; i < 3; i++) {
-      const ev = g.detect([pack(openHand(0.46, 0.5)), pack(openHand(0.54, 0.5))], t, 3, true);
+      const ev = g.detect([pack(openHand(0.46, 0.5)), pack(openHand(0.54, 0.5))], t, 4, true);
       if (ev.stage) stage = ev.stage;
       t += 40;
     }
     for (let i = 0; i < 4; i++) {
-      const ev = g.detect([pack(openHand(0.28, 0.5)), pack(openHand(0.72, 0.5))], t, 3, true);
+      const ev = g.detect([pack(openHand(0.28, 0.5)), pack(openHand(0.72, 0.5))], t, 4, true);
       if (ev.stage) stage = ev.stage;
       t += 40;
     }
   }
-  assert(stage === 4, "three distinct claps pop the gifts");
+  assert(stage === 5, "three distinct claps pop the gifts");
 }
 
 {
@@ -236,13 +276,13 @@ function feed(gest, frames) {
   g.reset(0);
   let ev = { stage: 0 };
   let t = 300;
-  ev = g.detect([pack(openHand(0.46, 0.5)), pack(openHand(0.54, 0.5))], t, 3, true);
+  ev = g.detect([pack(openHand(0.46, 0.5)), pack(openHand(0.54, 0.5))], t, 4, true);
   t += 80;
-  ev = g.detect([pack(openHand(0.28, 0.5)), pack(openHand(0.72, 0.5))], t, 3, true);
+  ev = g.detect([pack(openHand(0.28, 0.5)), pack(openHand(0.72, 0.5))], t, 4, true);
   assert(ev.stage === 0, "a single clap does not pop gifts");
 }
 
-// 5. heart
+// 6. heart
 {
   const g = createGestures();
   g.reset(0);
@@ -253,8 +293,8 @@ function feed(gest, frames) {
   left[8] = { x: 0.49, y: 0.38, z: 0 };
   right[8] = { x: 0.51, y: 0.38, z: 0 };
   let ev = { stage: 0 };
-  for (let i = 0; i < 6; i++) ev = g.detect([pack(left), pack(right)], 300 + i * 40, 4, true);
-  assert(ev.stage === 5, "two-hand heart starts the reindeer");
+  for (let i = 0; i < 6; i++) ev = g.detect([pack(left), pack(right)], 300 + i * 40, 5, true);
+  assert(ev.stage === 6, "two-hand heart starts the reindeer");
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

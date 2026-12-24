@@ -59,6 +59,8 @@ async function runViewport(name, width, height) {
   await wait(200);
   const guideText = await page.locator("#guide").innerText();
   for (const needle of [
+    "ring appears",
+    "show your hand",
     "tree grows & spins",
     "open both hands",
     "snap your fingers",
@@ -80,11 +82,37 @@ async function runViewport(name, width, height) {
   await page.screenshot({ path: `screenshots/howto_${name}.png` });
   await page.evaluate(() => window.xmas.ui.setOpen(false));
 
-  await page.waitForFunction(() => window.xmas.state.T >= 1.4, null, { timeout: 5000 });
-  await wait(200);
+  await wait(900);
   const idle = await page.evaluate(() => {
     const { chars, cols } = window.xmas.grid;
-    const { floorRow, yB } = window.xmas.layout;
+    let stars = 0;
+    let other = 0;
+    for (let k = 0; k < chars.length; k++) {
+      const ch = chars[k];
+      if (!ch) continue;
+      if (ch === "+") stars++;
+      else other++;
+    }
+    return {
+      T: window.xmas.state.T,
+      gate: window.xmas.state.gate,
+      stars,
+      other,
+    };
+  });
+  if (idle.gate !== 0) failures.push(name + " idle gate=" + idle.gate);
+  if (idle.T !== 0) failures.push(name + " idle T=" + idle.T);
+  if (idle.stars < 20) failures.push(name + " starry sky missing on startup: " + idle.stars);
+  if (idle.other > 0) failures.push(name + " ring/tree visible on startup: " + idle.other);
+  await page.screenshot({ path: `${OUT}/startup_${name}.png` });
+  await page.screenshot({ path: `screenshots/startup_${name}.png` });
+
+  await page.keyboard.press("1");
+  await page.waitForFunction(() => window.xmas.state.T >= 1.42, null, { timeout: 5000 });
+  await wait(200);
+  const ring = await page.evaluate(() => {
+    const { chars, cols } = window.xmas.grid;
+    const { floorRow } = window.xmas.layout;
     let circle = 0;
     let above = 0;
     for (let k = 0; k < chars.length; k++) {
@@ -101,20 +129,20 @@ async function runViewport(name, width, height) {
       above,
     };
   });
-  if (idle.gate !== 0) failures.push(name + " idle gate=" + idle.gate);
-  if (!(idle.T >= 1.4 && idle.T < 1.5)) failures.push(name + " idle T=" + idle.T);
-  if (idle.circle < 80) failures.push(name + " magic circle missing on startup: " + idle.circle);
-  if (idle.above > 0) failures.push(name + " tree/trunk visible on startup: " + idle.above);
-  await page.screenshot({ path: `${OUT}/startup_${name}.png` });
-  await page.screenshot({ path: `screenshots/startup_${name}.png` });
+  if (ring.gate !== 1) failures.push(name + " ring gate=" + ring.gate);
+  if (!(ring.T >= 1.4 && ring.T < 1.5)) failures.push(name + " ring T=" + ring.T);
+  if (ring.circle < 80) failures.push(name + " magic circle missing after ring stage: " + ring.circle);
+  if (ring.above > 0) failures.push(name + " tree/trunk visible on ring-only stage: " + ring.above);
+  await page.screenshot({ path: `${OUT}/ring_${name}.png` });
+  await page.screenshot({ path: `screenshots/ring_${name}.png` });
 
-  const holdT = [0, 6.3, 7.3, 10.4, 11.95, 13.6];
-  for (let s = 1; s <= 5; s++) {
+  const holdT = [0, 1.44, 6.3, 7.3, 10.4, 11.95, 13.6];
+  for (let s = 2; s <= 6; s++) {
     await page.evaluate((n) => window.xmas.triggerStage(n), s);
     await page.waitForFunction((t) => window.xmas.state.T >= t - 0.02, holdT[s], { timeout: 12000 });
     const gate = await page.evaluate(() => window.xmas.state.gate);
     if (gate !== s) failures.push(`${name} stage ${s} gate=${gate}`);
-    if (s === 1) {
+    if (s === 2) {
       const grown = await page.evaluate(() => {
         const { chars, cols } = window.xmas.grid;
         const { yB, yT } = window.xmas.layout;
@@ -127,12 +155,12 @@ async function runViewport(name, width, height) {
         }
         return { foliage, rot: window.xmas.state.rot, T: window.xmas.state.T };
       });
-      if (grown.foliage < 200) failures.push(name + " tree did not grow on stage 1: " + grown.foliage);
+      if (grown.foliage < 200) failures.push(name + " tree did not grow on stage 2: " + grown.foliage);
       await wait(350);
       const rot1 = await page.evaluate(() => window.xmas.state.rot);
-      if (Math.abs(rot1 - grown.rot) < 0.08) failures.push(name + " tree did not spin on stage 1");
-      await page.screenshot({ path: `${OUT}/stage1_${name}.png` });
-      await page.screenshot({ path: `screenshots/stage1_${name}.png` });
+      if (Math.abs(rot1 - grown.rot) < 0.08) failures.push(name + " tree did not spin on stage 2");
+      await page.screenshot({ path: `${OUT}/stage2_${name}.png` });
+      await page.screenshot({ path: `screenshots/stage2_${name}.png` });
     }
   }
 

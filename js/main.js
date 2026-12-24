@@ -47,7 +47,7 @@ const state = {
   cometAt: -1e9,
   cometAuto: false,
   cometNext: 0,
-  want: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
+  want: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
 };
 
 function unlock() {
@@ -93,7 +93,7 @@ function triggerStage(n) {
     state.stageBase = state.T;
     state.stageT0 = performance.now();
     gestures.afterStage(performance.now());
-    if (n === 1) triggerSpin();
+    if (n === 2) triggerSpin();
   }
 }
 
@@ -104,7 +104,7 @@ function triggerSnow() {
 }
 
 function triggerSpin() {
-  if (state.mode !== "auto" && state.gate < 1) return;
+  if (state.mode !== "auto" && state.gate < 2) return;
   const now = performance.now();
   state.spinBase += spinKickAmount((now - state.spinAt) / 1000);
   state.spinAt = now;
@@ -151,14 +151,14 @@ function frame(now) {
     if (state.mode === "auto") {
       state.T = (now - state.t0) / 1000;
     } else if (state.gate === 0) {
-      state.T = Math.min(HOLDS[0], (now - state.t0) / 1000);
+      state.T = 0;
     } else {
       const cap = HOLDS[state.gate];
       state.T = Math.min(cap, state.stageBase + (now - state.stageT0) / 1000);
     }
   } else {
     state.stageT0 = now - (state.T - state.stageBase) * 1000;
-    if (state.mode === "auto" || state.gate === 0) state.t0 = now - state.T * 1000;
+    if (state.mode === "auto") state.t0 = now - state.T * 1000;
   }
   const spin = spinKickAmount((now - state.spinAt) / 1000);
   state.rot = state.clock * 0.5 + state.spinBase + spin;

@@ -16,8 +16,8 @@ export const TL = {
   deer: [12.0, 13.4],
 };
 
-export const HOLDS = [1.44, 6.3, 7.3, 10.4, 11.95, 99];
-export const STAGES = 5;
+export const HOLDS = [0, 1.44, 6.3, 7.3, 10.4, 11.95, 99];
+export const STAGES = 6;
 
 const STG = 0.28;
 const HC = 1.36;

@@ -30,6 +30,7 @@ function twistScore(hist, g) {
 
 export function createGestures() {
   const state = {
+    handSeen: 0,
     openTwo: 0,
     heart: 0,
     snapHist: [],
@@ -46,6 +47,7 @@ export function createGestures() {
   };
 
   function reset(now) {
+    state.handSeen = 0;
     state.openTwo = 0;
     state.heart = 0;
     state.snapHist = [];
@@ -61,6 +63,7 @@ export function createGestures() {
 
   function afterStage(now) {
     state.ignoreUntil = now + 700;
+    state.handSeen = 0;
     state.openTwo = 0;
     state.heart = 0;
     state.snapHist = [];
@@ -92,16 +95,22 @@ export function createGestures() {
     }
 
     if (gate === 0) {
+      if (hands.length >= 1) state.handSeen++;
+      else state.handSeen = 0;
+      if (state.handSeen >= 5) events.stage = 1;
+    }
+
+    if (gate === 1) {
       const opens = ups.filter((h) => h.g.open);
       if (opens.length >= 2) {
         const d = dist2(opens[0].lm[9], opens[1].lm[9], asp);
         if (d > (opens[0].g.size + opens[1].g.size) * 0.55) state.openTwo++;
         else state.openTwo = 0;
       } else state.openTwo = 0;
-      if (state.openTwo >= 5) events.stage = 1;
+      if (state.openTwo >= 5) events.stage = 2;
     }
 
-    if (gate === 1 && treeReady) {
+    if (gate === 2 && treeReady) {
       state.snapHist = state.snapHist.filter((p) => now - p.t < 450);
       let snapped = false;
       for (const hd of ups.length ? ups : hands) {
@@ -116,7 +125,7 @@ export function createGestures() {
           const dt = now - lastPinch.t;
           if (dt > 30 && dt < 400 && (jumped || flicked) && pinchNow > 0.48) {
             snapped = true;
-            events.stage = 2;
+            events.stage = 3;
             break;
           }
         }
@@ -155,9 +164,9 @@ export function createGestures() {
       state.twistR = [];
     }
 
-    if (gate === 2 && twisted) events.stage = 3;
+    if (gate === 3 && twisted) events.stage = 4;
 
-    if (gate === 3 && hands.length >= 2) {
+    if (gate === 4 && hands.length >= 2) {
       if (now - state.clapWindow > 4500) {
         state.clapN = 0;
         state.clapWindow = now;
@@ -175,15 +184,15 @@ export function createGestures() {
         if (!state.clapN) state.clapWindow = now;
         state.clapN++;
         if (state.clapN >= 3 && now - state.clapWindow <= 4500) {
-          events.stage = 4;
+          events.stage = 5;
           state.clapN = 0;
         }
       }
-    } else if (gate === 3) {
+    } else if (gate === 4) {
       if (now - state.clapWindow > 4500) state.clapN = 0;
     }
 
-    if (gate === 4 && hands.length >= 2) {
+    if (gate === 5 && hands.length >= 2) {
       const a = hands[0];
       const b = hands[1];
       const thumbs = dist2(a.lm[4], b.lm[4], asp);
@@ -194,10 +203,10 @@ export function createGestures() {
       const thumbsBelow = (a.lm[4].y + b.lm[4].y) / 2 > (a.lm[8].y + b.lm[8].y) / 2 - size * 0.15;
       if (thumbs < size * 0.85 && (index < size * 0.9 || middle < size * 0.95) && wrists > size * 0.7 && thumbsBelow) state.heart++;
       else state.heart = 0;
-      if (state.heart >= 3) events.stage = 5;
+      if (state.heart >= 3) events.stage = 6;
     }
 
-    if (twisted && gate >= 3) events.spin = true;
+    if (twisted && gate >= 4) events.spin = true;
 
     return events;
   }
