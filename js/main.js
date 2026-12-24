@@ -133,7 +133,6 @@ async function toggleCamera() {
 const ui = createUI({
   onStage: triggerStage,
   onSnow: triggerSnow,
-  onSpin: triggerSpin,
   onComet: triggerComet,
   onAuto: () => setAuto(state.mode !== "auto"),
   onCamera: toggleCamera,
@@ -172,7 +171,6 @@ function frame(now) {
       state.snowLevel = ev.snow;
       state.snowX = ev.snowX;
     }
-    if (ev.spin) triggerSpin();
   }
 
   const deerDone = state.T >= TL.deer[1] + 0.2 && (state.gate >= STAGES || state.mode === "auto");
@@ -207,7 +205,6 @@ window.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "s" || e.key === "S") triggerSnow();
-  if (e.key === "t" || e.key === "T") triggerSpin();
   if (e.key === "m" || e.key === "M") triggerComet();
   if (e.key === "a" || e.key === "A") setAuto(state.mode !== "auto");
   if (e.key === "r" || e.key === "R" || e.key === "0") reset();

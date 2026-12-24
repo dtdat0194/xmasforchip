@@ -1,4 +1,4 @@
-export function createUI({ onStage, onSnow, onSpin, onComet, onAuto, onCamera, onReset, unlock }) {
+export function createUI({ onStage, onSnow, onComet, onAuto, onCamera, onReset, unlock }) {
   const btn = document.getElementById("guide-btn");
   const guide = document.getElementById("guide");
 
@@ -21,7 +21,6 @@ export function createUI({ onStage, onSnow, onSpin, onComet, onAuto, onCamera, o
     const action = row.getAttribute("data-action");
     if (action === "stage") onStage(+row.getAttribute("data-stage"));
     if (action === "snow") onSnow();
-    if (action === "spin") onSpin();
     if (action === "comet") onComet();
     if (action === "auto") onAuto();
     if (action === "camera") onCamera();

@@ -74,7 +74,7 @@ export function createGestures() {
   }
 
   function detect(hands, now, gate, treeReady) {
-    const events = { stage: 0, snow: 0, snowX: 0.5, spin: false };
+    const events = { stage: 0, snow: 0, snowX: 0.5 };
     if (now < state.ignoreUntil) return events;
 
     const ups = hands.filter((h) => h.g.upright && !h.g.down);
@@ -140,31 +140,32 @@ export function createGestures() {
       if (snapped) state.snapHist = [];
     }
 
-    const twistCands = (ups.length ? ups : hands).filter((h) => (h.g.upright || h.g.fo >= 2) && !h.g.down);
-    state.twistL = state.twistL.filter((p) => now - p.t < 620);
-    state.twistR = state.twistR.filter((p) => now - p.t < 620);
-    let twisted = false;
-    if (twistCands.length >= 2) {
-      const sorted = twistCands.slice().sort((a, b) => a.g.x - b.g.x);
-      const left = sorted[0];
-      const right = sorted[sorted.length - 1];
-      const leftHit = twistScore(state.twistL, left.g);
-      const rightHit = twistScore(state.twistR, right.g);
-      if (leftHit && rightHit && now - state.twistAt > 280) {
-        twisted = true;
-        state.twistAt = now;
+    if (gate === 3) {
+      const twistCands = (ups.length ? ups : hands).filter((h) => (h.g.upright || h.g.fo >= 2) && !h.g.down);
+      state.twistL = state.twistL.filter((p) => now - p.t < 620);
+      state.twistR = state.twistR.filter((p) => now - p.t < 620);
+      let twisted = false;
+      if (twistCands.length >= 2) {
+        const sorted = twistCands.slice().sort((a, b) => a.g.x - b.g.x);
+        const left = sorted[0];
+        const right = sorted[sorted.length - 1];
+        const leftHit = twistScore(state.twistL, left.g);
+        const rightHit = twistScore(state.twistR, right.g);
+        if (leftHit && rightHit && now - state.twistAt > 280) {
+          twisted = true;
+          state.twistAt = now;
+          state.twistL = [];
+          state.twistR = [];
+        } else {
+          state.twistL.push({ phi: left.g.phi, x: left.g.x, y: left.g.y, t: now });
+          state.twistR.push({ phi: right.g.phi, x: right.g.x, y: right.g.y, t: now });
+        }
+      } else {
         state.twistL = [];
         state.twistR = [];
-      } else {
-        state.twistL.push({ phi: left.g.phi, x: left.g.x, y: left.g.y, t: now });
-        state.twistR.push({ phi: right.g.phi, x: right.g.x, y: right.g.y, t: now });
       }
-    } else {
-      state.twistL = [];
-      state.twistR = [];
+      if (twisted) events.stage = 4;
     }
-
-    if (gate === 3 && twisted) events.stage = 4;
 
     if (gate === 4 && hands.length >= 2) {
       if (now - state.clapWindow > 4500) {
@@ -205,8 +206,6 @@ export function createGestures() {
       else state.heart = 0;
       if (state.heart >= 3) events.stage = 6;
     }
-
-    if (twisted && gate >= 4) events.spin = true;
 
     return events;
   }

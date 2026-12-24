@@ -230,12 +230,15 @@ function feed(gest, frames) {
   const g = createGestures();
   g.reset(0);
   let spun = false;
+  let stage = 0;
   for (let i = 0; i < 10; i++) {
     const k = i / 9;
     const ev = g.detect([twistPack(0.32, 0.48, k), twistPack(0.68, 0.48, k)], 300 + i * 40, 4, true);
     if (ev.spin) spun = true;
+    if (ev.stage) stage = ev.stage;
   }
-  assert(spun, "after lights on, twisting both hands spins the tree");
+  assert(!spun, "after lights on, twisting both hands does not emit an anytime spin event");
+  assert(stage === 0, "after lights on, twisting both hands does not advance a stage");
 }
 
 {
@@ -247,7 +250,21 @@ function feed(gest, frames) {
     const ev = g.detect([twistPack(0.5, 0.48, k)], 300 + i * 40, 4, true);
     if (ev.spin) spun = true;
   }
-  assert(!spun, "after lights on, twisting a single hand does not spin the tree");
+  assert(!spun, "after lights on, twisting a single hand does not emit an anytime spin event");
+}
+
+{
+  const g = createGestures();
+  g.reset(0);
+  let spun = false;
+  for (const gate of [5, 6]) {
+    for (let i = 0; i < 10; i++) {
+      const k = i / 9;
+      const ev = g.detect([twistPack(0.32, 0.48, k), twistPack(0.68, 0.48, k)], 300 + gate * 500 + i * 40, gate, true);
+      if (ev.spin) spun = true;
+    }
+  }
+  assert(!spun, "later stages do not emit an anytime spin event from twisting both hands");
 }
 
 // 5. clap 3 times
