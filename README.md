@@ -16,8 +16,8 @@ Then visit `http://localhost:8080/`.
 
 - Top-left hand button opens **how to play**.
 - On load, only the dusk sky and stars appear. Sequential gestures unlock the film: show your hand (magic ring appears), open both hands (tree grows and spins), snap, twist both hands like light bulbs, clap 3 times, make a heart.
-- Anytime: rub fingers at the top for snow; after lights are on, twist both hands like light bulbs to spin the tree; press `M` for the Merry Xmas Chip comet.
-- No webcam: click rows in the card, or use keys `1`–`6`, `Space` (next stage), `S` (snow), `T` (spin), `M` (comet), `A` (auto-play), `R` / `0` (reset).
+- Anytime: rub fingers at the top for snow; press `M` for the Merry Xmas Chip comet.
+- No webcam: click rows in the card, or use keys `1`–`6`, `Space` (next stage), `S` (snow), `M` (comet), `A` (auto-play), `R` / `0` (reset).
 
 Query flags: `?auto` starts the film, `?nocam` skips the camera, `?t=8` jumps the auto-play clock.
 

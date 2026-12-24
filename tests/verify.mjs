@@ -78,6 +78,24 @@ async function runViewport(name, width, height) {
   if (guideText.toLowerCase().includes("twist your hand like a light bulb")) {
     failures.push(name + " how-to still lists a one-hand light-bulb twist");
   }
+  if (guideText.toLowerCase().includes("tree spins")) {
+    failures.push(name + " how-to still lists anytime tree spins");
+  }
+  const anytimeNames = await page.locator("#guide .k").nth(1).evaluate((el) => {
+    const names = [];
+    let node = el.nextElementSibling;
+    while (node && node.tagName !== "P") {
+      for (const li of node.querySelectorAll(".name")) names.push(li.textContent.trim().toLowerCase());
+      node = node.nextElementSibling;
+    }
+    return names;
+  });
+  if (anytimeNames.includes("tree spins")) {
+    failures.push(name + " anytime list still includes tree spins");
+  }
+  if (!anytimeNames.includes("let it snow") || !anytimeNames.includes("merry xmas chip")) {
+    failures.push(name + " anytime list missing snow or merry xmas chip: " + anytimeNames.join(","));
+  }
   await page.screenshot({ path: `${OUT}/howto_${name}.png` });
   await page.screenshot({ path: `screenshots/howto_${name}.png` });
   await page.evaluate(() => window.xmas.ui.setOpen(false));
@@ -159,6 +177,8 @@ async function runViewport(name, width, height) {
       await wait(350);
       const rot1 = await page.evaluate(() => window.xmas.state.rot);
       if (Math.abs(rot1 - grown.rot) < 0.08) failures.push(name + " tree did not spin on stage 2");
+      const spinAtGrow = await page.evaluate(() => window.xmas.state.spinAt);
+      if (!(spinAtGrow > 0)) failures.push(name + " grow-tree spin kick did not trigger");
       await page.screenshot({ path: `${OUT}/stage2_${name}.png` });
       await page.screenshot({ path: `screenshots/stage2_${name}.png` });
     }
@@ -169,10 +189,11 @@ async function runViewport(name, width, height) {
   const snowAt = await page.evaluate(() => window.xmas.state.snowAt);
   if (!(snowAt > 0)) failures.push(name + " snow did not trigger");
 
-  await page.evaluate(() => window.xmas.triggerSpin());
+  const spinAtBeforeT = await page.evaluate(() => window.xmas.state.spinAt);
+  await page.keyboard.press("t");
   await wait(200);
-  const spinAt = await page.evaluate(() => window.xmas.state.spinAt);
-  if (!(spinAt > 0)) failures.push(name + " spin did not trigger");
+  const spinAtAfterT = await page.evaluate(() => window.xmas.state.spinAt);
+  if (spinAtAfterT !== spinAtBeforeT) failures.push(name + " T key still triggers an anytime spin");
 
   await page.waitForFunction(() => !window.xmas.state.merry, null, { timeout: 12000 }).catch(() => {});
   await wait(200);
@@ -260,11 +281,19 @@ async function runViewport(name, width, height) {
   await page.screenshot({ path: `${OUT}/auto_comet_${name}.png` });
   await page.screenshot({ path: `screenshots/auto_comet_${name}.png` });
 
-  const asciiOk = await page.evaluate(() => {
+  const ascii = await page.evaluate(() => {
     const chars = window.xmas.grid.chars;
-    return chars.some((ch) => ch === "@" || ch === "#" || ch === "*");
+    let filled = 0;
+    let bad = 0;
+    for (const ch of chars) {
+      if (!ch) continue;
+      filled++;
+      if (ch.length !== 1 || ch.charCodeAt(0) > 127) bad++;
+    }
+    return { filled, bad, hasGlyph: chars.some((ch) => ch === "@" || ch === "#" || ch === "*") };
   });
-  if (!asciiOk) failures.push(name + " scene grid empty");
+  if (!ascii.hasGlyph) failures.push(name + " scene grid empty");
+  if (ascii.bad) failures.push(name + " scene canvas is not ASCII-only: " + ascii.bad);
 
   if (consoleErrors.length) failures.push(name + " console errors: " + consoleErrors.join(" | "));
   if (pageErrors.length) failures.push(name + " page errors: " + pageErrors.join(" | "));
