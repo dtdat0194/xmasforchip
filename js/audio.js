@@ -30,7 +30,15 @@ function wire(ac) {
   master.connect(ac.destination);
   const direct = ac.createGain();
   direct.connect(cmp);
-  return { ac, bus, direct, nz: null };
+  const music = ac.createGain();
+  const musicLp = ac.createBiquadFilter();
+  musicLp.type = "lowpass";
+  musicLp.frequency.value = 3800;
+  musicLp.Q.value = 0.65;
+  music.gain.value = 0;
+  music.connect(musicLp);
+  musicLp.connect(bus);
+  return { ac, bus, direct, nz: null, music, musicLp };
 }
 
 function noiseBuffer(o) {
@@ -167,6 +175,162 @@ function sLeaves(o, w, D, vol) {
   sBed(o, w, D, "bandpass", 0.6, () => 6200, (x) => vol * 0.5 * swell(x) * f2(x), 240);
 }
 
+const BPM = 96;
+const EIGHTH = 30 / BPM;
+const MUSIC_GAIN = 0.42;
+const LOOKAHEAD = 0.18;
+
+const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+function expandSeq(seq) {
+  const ev = [];
+  let s = 0;
+  for (const [m, d] of seq) {
+    if (m) ev.push({ s, m, d });
+    s += d;
+  }
+  return { ev, len: s };
+}
+
+const SILENT = expandSeq([
+  [79, 3], [81, 1], [79, 2],
+  [76, 6],
+  [79, 3], [81, 1], [79, 2],
+  [76, 6],
+  [86, 4], [86, 2],
+  [83, 6],
+  [84, 4], [84, 2],
+  [79, 6],
+  [81, 4], [81, 2],
+  [84, 3], [83, 1], [81, 2],
+  [79, 3], [81, 1], [79, 2],
+  [76, 6],
+  [81, 4], [81, 2],
+  [84, 3], [83, 1], [81, 2],
+  [79, 3], [81, 1], [79, 2],
+  [76, 6],
+  [86, 4], [86, 2],
+  [89, 3], [86, 1], [83, 2],
+  [84, 6],
+  [88, 6],
+  [84, 3], [79, 1], [76, 2],
+  [79, 3], [77, 1], [74, 2],
+  [72, 6],
+  [72, 6],
+]);
+
+const WISH = expandSeq([
+  [79, 2],
+  [84, 1], [84, 1], [86, 1], [84, 1], [83, 2],
+  [81, 2], [81, 2], [81, 2],
+  [86, 1], [86, 1], [88, 1], [86, 1], [84, 2],
+  [83, 2], [79, 2], [79, 2],
+  [88, 1], [88, 1], [89, 1], [88, 1], [86, 2],
+  [84, 2], [81, 2], [81, 2],
+  [81, 2], [83, 2], [81, 1], [79, 1],
+  [77, 2], [74, 2], [79, 2],
+  [79, 2], [77, 2], [76, 2],
+  [74, 6],
+  [72, 6],
+]);
+
+const SILENT_CHORDS = [
+  [48, 52, 55], [48, 52, 55], [48, 52, 55], [48, 52, 55],
+  [43, 47, 50], [43, 47, 50], [48, 52, 55], [48, 52, 55],
+  [41, 45, 48], [41, 45, 48], [48, 52, 55], [48, 52, 55],
+  [41, 45, 48], [41, 45, 48], [48, 52, 55], [48, 52, 55],
+  [43, 47, 50], [43, 47, 50], [48, 52, 55], [48, 52, 55],
+  [48, 52, 55], [43, 47, 50], [48, 52, 55], [48, 52, 55],
+];
+
+const WISH_CHORDS = [
+  [43, 47, 50],
+  [48, 52, 55], [48, 52, 55], [43, 47, 50], [43, 47, 50],
+  [48, 52, 55], [41, 45, 48], [43, 47, 50], [48, 52, 55],
+  [43, 47, 50], [48, 52, 55], [48, 52, 55],
+];
+
+const REST_STEPS = 12;
+const LOOP_STEPS = SILENT.len + REST_STEPS + WISH.len + REST_STEPS;
+
+const SILENT_AT = new Map(SILENT.ev.map((n) => [n.s, n]));
+const WISH_AT = new Map(WISH.ev.map((n) => [n.s, n]));
+
+function melodyAt(step) {
+  if (step < SILENT.len) return SILENT_AT.get(step) || null;
+  const w0 = SILENT.len + REST_STEPS;
+  if (step >= w0 && step < w0 + WISH.len) return WISH_AT.get(step - w0) || null;
+  return null;
+}
+
+function barInfo(step) {
+  if (step < SILENT.len) {
+    return { pos: step % 6, chord: SILENT_CHORDS[Math.min(SILENT_CHORDS.length - 1, Math.floor(step / 6))] };
+  }
+  if (step < SILENT.len + REST_STEPS) return { pos: (step - SILENT.len) % 6, chord: [48, 52, 55] };
+  const w = step - SILENT.len - REST_STEPS;
+  if (w < WISH.len) {
+    if (w < 2) return { pos: w, chord: WISH_CHORDS[0] };
+    const local = w - 2;
+    return {
+      pos: local % 6,
+      chord: WISH_CHORDS[Math.min(WISH_CHORDS.length - 1, 1 + Math.floor(local / 6))],
+    };
+  }
+  return { pos: (step - SILENT.len - REST_STEPS - WISH.len) % 6, chord: [48, 52, 55] };
+}
+
+function mTone(ac, dest, when, freq, vel, dur, type, atk) {
+  const os = ac.createOscillator();
+  const e = ac.createGain();
+  os.type = type;
+  os.frequency.value = freq;
+  e.gain.setValueAtTime(0, when);
+  e.gain.linearRampToValueAtTime(vel, when + atk);
+  e.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  os.connect(e);
+  e.connect(dest);
+  os.start(when);
+  os.stop(when + dur + 0.04);
+}
+
+function mBox(o, when, midi, eighths) {
+  const ac = o.ac;
+  const f = midiHz(midi);
+  const dur = Math.max(0.55, eighths * EIGHTH * 0.92 + 0.35);
+  const v = 0.034;
+  mTone(ac, o.music, when, f, v, dur, "sine", 0.004);
+  mTone(ac, o.music, when, f * 2.003, v * 0.22, dur * 0.55, "sine", 0.003);
+  mTone(ac, o.music, when, f * 3.01, v * 0.07, dur * 0.28, "triangle", 0.002);
+}
+
+function mHarp(o, when, midi, vel) {
+  const f = midiHz(midi);
+  mTone(o.ac, o.music, when, f, vel, 0.72, "triangle", 0.008);
+  mTone(o.ac, o.music, when, f * 2, vel * 0.18, 0.38, "sine", 0.006);
+}
+
+function mPad(o, when, chord, eighths) {
+  const dur = eighths * EIGHTH + 0.35;
+  for (let i = 0; i < chord.length; i++) {
+    const f = midiHz(chord[i]);
+    mTone(o.ac, o.music, when, f, 0.011, dur, "sine", 0.42);
+    mTone(o.ac, o.music, when, f * 1.003, 0.007, dur, "sine", 0.48);
+  }
+}
+
+function scheduleStep(o, step, when) {
+  const { pos, chord } = barInfo(step);
+  if (pos === 0) mPad(o, when, chord, 6);
+  if (pos === 0 || pos === 2 || pos === 4) {
+    const tone = chord[pos === 0 ? 0 : pos === 2 ? 2 : 1];
+    mHarp(o, when, tone + 12, 0.012);
+    if (pos === 0) mHarp(o, when + EIGHTH * 0.5, tone + 19, 0.008);
+  }
+  const note = melodyAt(step);
+  if (note) mBox(o, when, note.m, note.d);
+}
+
 const SFX = {
   drop(o, w) {
     sGlide(o, w, 2400, 620, 0.34, 0.07);
@@ -237,12 +401,21 @@ export function createAudio() {
   let enabled = true;
   const cues = [];
   const SQ = { was: 0, g: [], w: -1, bus: null, spinAt: 0, snowAt: 0 };
+  let musicWanted = false;
+  let musicOn = false;
+  let muted = false;
+  let musicTimer = 0;
+  let musicStep = 0;
+  let musicNext = 0;
 
   function ensure(kick) {
     if (!enabled) return null;
     if (!live) {
       try {
         live = wire(new (window.AudioContext || window.webkitAudioContext)());
+        live.ac.addEventListener("statechange", () => {
+          if (live && live.ac.state === "running") beginMusic();
+        });
       } catch (e) {
         enabled = false;
         return null;
@@ -250,6 +423,74 @@ export function createAudio() {
     }
     if (kick && live.ac.state === "suspended") live.ac.resume().catch(() => {});
     return live;
+  }
+
+  function fadeMusic(to, tau) {
+    if (!live || !live.music) return;
+    const now = live.ac.currentTime;
+    live.music.gain.cancelScheduledValues(now);
+    live.music.gain.setTargetAtTime(to, now, tau);
+  }
+
+  function pumpMusic() {
+    if (!musicOn || muted || !live || live.ac.state !== "running") return;
+    const ac = live.ac;
+    if (musicNext < ac.currentTime - 0.05) musicNext = ac.currentTime + 0.02;
+    while (musicNext < ac.currentTime + LOOKAHEAD) {
+      scheduleStep(live, musicStep, musicNext);
+      musicNext += EIGHTH;
+      musicStep = (musicStep + 1) % LOOP_STEPS;
+    }
+  }
+
+  function beginMusic() {
+    if (!musicWanted || muted) return;
+    const o = ensure(false);
+    if (!o || o.ac.state !== "running") return;
+    if (musicOn) return;
+    musicOn = true;
+    musicStep = 0;
+    musicNext = o.ac.currentTime + 0.05;
+    if (musicTimer) clearInterval(musicTimer);
+    musicTimer = setInterval(pumpMusic, 28);
+    fadeMusic(MUSIC_GAIN, 0.18);
+    pumpMusic();
+  }
+
+  function haltMusic(immediate) {
+    musicOn = false;
+    if (musicTimer) {
+      clearInterval(musicTimer);
+      musicTimer = 0;
+    }
+    if (!live || !live.music) return;
+    fadeMusic(0, immediate ? 0.04 : 0.16);
+  }
+
+  function startMusic() {
+    musicWanted = true;
+    const o = ensure(true);
+    if (!o) return;
+    if (o.ac.state === "suspended") o.ac.resume().then(beginMusic).catch(() => {});
+    else beginMusic();
+  }
+
+  function stopMusic() {
+    if (!musicWanted && !musicOn) return;
+    musicWanted = false;
+    haltMusic(false);
+  }
+
+  function syncMusic(wanted) {
+    if (wanted) startMusic();
+    else if (musicWanted || musicOn) stopMusic();
+  }
+
+  function setMuted(on) {
+    muted = !!on;
+    if (muted) haltMusic(true);
+    else if (musicWanted) beginMusic();
+    return muted;
   }
 
   function mark(name) {
@@ -339,10 +580,23 @@ export function createAudio() {
   }
 
   return {
-    unlock() { ensure(true); },
+    unlock() {
+      ensure(true);
+      if (musicWanted) beginMusic();
+    },
     tick,
     play,
     cues,
+    startMusic,
+    stopMusic,
+    syncMusic,
+    setMuted,
+    toggleMute() { return setMuted(!muted); },
     get live() { return live; },
+    get musicWanted() { return musicWanted; },
+    get musicPlaying() {
+      return !!(musicOn && !muted && live && live.ac.state === "running");
+    },
+    get muted() { return muted; },
   };
 }

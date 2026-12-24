@@ -1,6 +1,14 @@
-export function createUI({ onStage, onSnow, onComet, onAuto, onCamera, onReset, unlock }) {
+export function createUI({ onStage, onSnow, onComet, onAuto, onCamera, onReset, onMute, unlock }) {
   const btn = document.getElementById("guide-btn");
+  const muteBtn = document.getElementById("mute-btn");
   const guide = document.getElementById("guide");
+
+  function paintMute(muted) {
+    if (!muteBtn) return;
+    muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+    muteBtn.setAttribute("aria-label", muted ? "unmute music" : "mute music");
+    muteBtn.classList.toggle("muted", muted);
+  }
 
   function setOpen(open) {
     guide.hidden = !open;
@@ -12,6 +20,14 @@ export function createUI({ onStage, onSnow, onComet, onAuto, onCamera, onReset, 
     unlock();
     setOpen(guide.hidden);
   });
+
+  if (muteBtn) {
+    muteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      unlock();
+      paintMute(onMute());
+    });
+  }
 
   guide.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -29,8 +45,9 @@ export function createUI({ onStage, onSnow, onComet, onAuto, onCamera, onReset, 
 
   ["pointerdown", "mousedown", "touchstart"].forEach((ev) => {
     btn.addEventListener(ev, (e) => e.stopPropagation());
+    if (muteBtn) muteBtn.addEventListener(ev, (e) => e.stopPropagation());
     guide.addEventListener(ev, (e) => e.stopPropagation());
   });
 
-  return { setOpen, isOpen: () => !guide.hidden };
+  return { setOpen, isOpen: () => !guide.hidden, paintMute };
 }

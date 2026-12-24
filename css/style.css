@@ -49,6 +49,39 @@ body {
   background: rgba(18, 20, 26, 0.78);
 }
 
+#mute-btn {
+  pointer-events: auto;
+  position: absolute;
+  top: 14px;
+  left: 62px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 20, 26, 0.55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+#mute-btn:hover,
+#mute-btn[aria-pressed="true"] {
+  background: rgba(18, 20, 26, 0.78);
+}
+
+#mute-btn .spk-off,
+#mute-btn.muted .spk {
+  display: none;
+}
+
+#mute-btn.muted .spk-off {
+  display: block;
+}
+
 #guide {
   pointer-events: auto;
   position: absolute;

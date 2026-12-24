@@ -77,6 +77,7 @@ function reset() {
     sn.dying = false;
   }
   gestures.reset(now);
+  audio.syncMusic(false);
 }
 
 function triggerStage(n) {
@@ -93,6 +94,7 @@ function triggerStage(n) {
     state.stageBase = state.T;
     state.stageT0 = performance.now();
     gestures.afterStage(performance.now());
+    if (state.gate >= 1) audio.syncMusic(true);
     if (n === 2) triggerSpin();
   }
 }
@@ -121,7 +123,10 @@ function triggerComet() {
 function setAuto(on) {
   state.mode = on ? "auto" : "gesture";
   reset();
-  if (on) state.gate = STAGES;
+  if (on) {
+    state.gate = STAGES;
+    audio.syncMusic(true);
+  }
 }
 
 async function toggleCamera() {
@@ -137,6 +142,7 @@ const ui = createUI({
   onAuto: () => setAuto(state.mode !== "auto"),
   onCamera: toggleCamera,
   onReset: reset,
+  onMute: () => audio.toggleMute(),
   unlock,
 });
 
@@ -181,6 +187,7 @@ function frame(now) {
     triggerComet();
   }
 
+  audio.syncMusic(state.gate >= 1 || state.mode === "auto");
   audio.tick(state.T, state.paused, state.spinAt, state.snowAmt, state.snowAt);
 
   grid.resize(layout.COLS, layout.ROWS);
@@ -237,6 +244,7 @@ if (params.has("t")) {
     state.gate = STAGES;
     state.T = jump;
     state.t0 = performance.now() - jump * 1000;
+    audio.syncMusic(true);
   }
 }
 requestAnimationFrame(frame);

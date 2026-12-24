@@ -52,6 +52,15 @@ async function runViewport(name, width, height) {
   await page.waitForFunction(() => window.xmas && window.xmas.state);
   await wait(400);
 
+  const bootMusic = await page.evaluate(() => ({
+    gate: window.xmas.state.gate,
+    musicPlaying: window.xmas.audio.musicPlaying,
+    musicWanted: window.xmas.audio.musicWanted,
+  }));
+  if (bootMusic.gate !== 0) failures.push(name + " boot gate=" + bootMusic.gate);
+  if (bootMusic.musicPlaying) failures.push(name + " musicPlaying at gate 0 startup");
+  if (bootMusic.musicWanted) failures.push(name + " musicWanted at gate 0 startup");
+
   const fav = await page.evaluate(() => document.querySelector('link[rel="icon"]')?.getAttribute("href") || "");
   if (!fav.startsWith("data:image/svg+xml")) failures.push(name + " missing inline favicon");
 
@@ -122,9 +131,12 @@ async function runViewport(name, width, height) {
   if (idle.T !== 0) failures.push(name + " idle T=" + idle.T);
   if (idle.stars < 20) failures.push(name + " starry sky missing on startup: " + idle.stars);
   if (idle.other > 0) failures.push(name + " ring/tree visible on startup: " + idle.other);
+  const idleMusic = await page.evaluate(() => window.xmas.audio.musicPlaying);
+  if (idleMusic) failures.push(name + " musicPlaying while idle at gate 0");
   await page.screenshot({ path: `${OUT}/startup_${name}.png` });
   await page.screenshot({ path: `screenshots/startup_${name}.png` });
 
+  await page.mouse.click(Math.floor(width / 2), Math.floor(height / 2));
   await page.keyboard.press("1");
   await page.waitForFunction(() => window.xmas.state.T >= 1.42, null, { timeout: 5000 });
   await wait(200);
@@ -151,6 +163,16 @@ async function runViewport(name, width, height) {
   if (!(ring.T >= 1.4 && ring.T < 1.5)) failures.push(name + " ring T=" + ring.T);
   if (ring.circle < 80) failures.push(name + " magic circle missing after ring stage: " + ring.circle);
   if (ring.above > 0) failures.push(name + " tree/trunk visible on ring-only stage: " + ring.above);
+  const ringMusic = await page.evaluate(() => ({
+    gate: window.xmas.state.gate,
+    musicPlaying: window.xmas.audio.musicPlaying,
+    musicWanted: window.xmas.audio.musicWanted,
+    ctx: window.xmas.audio.live && window.xmas.audio.live.ac.state,
+  }));
+  if (ringMusic.gate !== 1) failures.push(name + " ring music gate=" + ringMusic.gate);
+  if (ringMusic.ctx !== "running") failures.push(name + " AudioContext not running at gate 1: " + ringMusic.ctx);
+  if (!ringMusic.musicPlaying) failures.push(name + " musicPlaying false at gate 1");
+  if (!ringMusic.musicWanted) failures.push(name + " musicWanted false at gate 1");
   await page.screenshot({ path: `${OUT}/ring_${name}.png` });
   await page.screenshot({ path: `screenshots/ring_${name}.png` });
 
@@ -160,6 +182,8 @@ async function runViewport(name, width, height) {
     await page.waitForFunction((t) => window.xmas.state.T >= t - 0.02, holdT[s], { timeout: 12000 });
     const gate = await page.evaluate(() => window.xmas.state.gate);
     if (gate !== s) failures.push(`${name} stage ${s} gate=${gate}`);
+    const stageMusic = await page.evaluate(() => window.xmas.audio.musicPlaying);
+    if (!stageMusic) failures.push(`${name} musicPlaying false at stage ${s}`);
     if (s === 2) {
       const grown = await page.evaluate(() => {
         const { chars, cols } = window.xmas.grid;
@@ -234,6 +258,8 @@ async function runViewport(name, width, height) {
   await wait(40);
   const cometAt = await page.evaluate(() => window.xmas.state.cometAt);
   if (!(cometAt > 0)) failures.push(name + " M comet did not trigger");
+  const cometMusic = await page.evaluate(() => window.xmas.audio.musicPlaying);
+  if (!cometMusic) failures.push(name + " musicPlaying false during M comet");
   const cues = await page.evaluate(() => window.xmas.audio.cues.map((c) => c.name));
   if (!cues.includes("comet")) failures.push(name + " comet audio cue missing: " + cues.join(","));
 
@@ -258,6 +284,17 @@ async function runViewport(name, width, height) {
   if (marginNoise > 0) failures.push(name + " comet banner margin is not clean: " + marginNoise);
   await page.screenshot({ path: `${OUT}/comet_${name}.png` });
   await page.screenshot({ path: `screenshots/comet_${name}.png` });
+
+  await page.keyboard.press("r");
+  await wait(250);
+  const resetMusic = await page.evaluate(() => ({
+    gate: window.xmas.state.gate,
+    musicPlaying: window.xmas.audio.musicPlaying,
+    musicWanted: window.xmas.audio.musicWanted,
+  }));
+  if (resetMusic.gate !== 0) failures.push(name + " reset gate=" + resetMusic.gate);
+  if (resetMusic.musicPlaying) failures.push(name + " musicPlaying still true after R reset");
+  if (resetMusic.musicWanted) failures.push(name + " musicWanted still true after R reset");
 
   // auto comet after reindeer hold
   await page.evaluate(() => {
