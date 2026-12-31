@@ -9,6 +9,14 @@ window.CARD_CONFIG = {
 
   // ---------- 1. MÀN MỞ ĐẦU (con ếch) ----------
   opening: {
+    // Tờ giấy đầu tiên; bấm ngôi sao thì con ếch mới hiện
+    before: {
+      heading: "Before you open this…",
+      text: [
+        "Trước khi mở món quà này, anh chỉ muốn em biết rằng em quan trọng với anh đến nhường nào. Anh đã tự tay làm nó, từng chút một, mong là em sẽ mỉm cười khi mình cùng bước sang năm mới.",
+        "Cảm ơn em vì đã là người anh thương nhất.",
+      ],
+    },
     // Mỗi dòng hiện lần lượt; dòng cuối in đậm và có trái tim
     lines: [
       "Congrats!",
@@ -23,9 +31,9 @@ window.CARD_CONFIG = {
   // ---------- 2. POSTCARD + BÓ HOA ----------
   postcard: {
     heading: "Happy New Year,\nMy Love!",       // \n là xuống dòng
-    text: "Mùa đông thì hoa mau tàn, nên mình trồng cho cậu một bó bằng chữ. Nó nở chậm thôi, nhưng sẽ không bao giờ héo.",
+    text: "Mùa đông thì hoa mau tàn, nên anh trồng cho em một bó bằng chữ. Nó nở chậm thôi, nhưng sẽ không bao giờ héo.",
     to: "Chip",                                 // dòng "To"
-    from: "Dat",                                  // dòng "From"
+    from: "Ti",                                  // dòng "From"
     place: "31.12.2026",                          // dòng "Date"
   },
 
@@ -38,18 +46,16 @@ window.CARD_CONFIG = {
 
   // ---------- 4. LÁ THƯ VIẾT TAY ----------
   letter: {
-    heading: "A letter for you",
-    subtitle: "read it slowly",
-    date: "Đêm cuối năm 2026",
-    greeting: "Gửi cậu, người mình thương,",
-    // NỘI DUNG TẠM: thay bằng lá thư thật. Dài bao nhiêu cũng được, thư sẽ tự cuộn.
+    heading: "For Chip,",
+    photo: "photos/letter.jpg",
+    greeting: "Chíp,",
     body: [
-      "Năm cũ sắp khép lại, và khi nhìn lại, mình thấy ở đâu cũng có cậu. Trong những buổi tối gọi nhau tới khuya, trong những quãng đường về nhà đi thật chậm, trong cả những ngày chẳng có gì đặc biệt.",
-      "Cảm ơn cậu đã kiên nhẫn với mình, đã cười với những câu đùa nhạt nhẽo, và đã ở lại cả vào những hôm mình không dễ thương chút nào.",
-      "Sang năm 2027, mình không ước điều gì lớn lao. Mình chỉ mong hai đứa có thêm thật nhiều buổi sáng bình yên, thêm vài chuyến đi xa, và vẫn nắm tay nhau như bây giờ.",
+      "Năm mới đến rồi,",
+      "Chúc em vẫn luôn được là chính mình, và mọi thứ sẽ nhẹ nhàng hơn với em một chút. Mong là những ngày em cố gắng sẽ có kết quả và những mục tiêu em theo đuổi sẽ thành hiện thực. Mọi chuyện không phải lúc nào cũng dễ dàng nhưng anh tin em sẽ làm tốt theo cách của riêng mình, và anh vẫn luôn ở đây, thương em, tin tưởng và đồng hành cùng em.",
+      "Cuối cùng, mong năm mới của Chíp sẽ thật nhiều niềm vui, bình an và may mắn.",
+      "Hy vọng anh vẫn là người được viết thư cho Chíp vào ngày này năm sau.",
     ],
-    closing: "Thương cậu thật nhiều,",
-    signature: "Mình",
+    signature: "Đạt.",
   },
 
   // ---------- 5. ĐẾM NGƯỢC 10 → 0 ----------
@@ -58,6 +64,6 @@ window.CARD_CONFIG = {
     // Có video riêng? Điền đường dẫn, ví dụ "video/countdown.mp4".
     video: "",
     finalHeading: "Happy New Year",
-    finalText: "Chúc mừng năm mới, người mình thương.",
+    finalText: "Chúc mừng năm mới, Chíp.",
   },
 };

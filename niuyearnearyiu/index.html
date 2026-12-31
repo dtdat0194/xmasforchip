@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1c3a6a">
+<meta name="theme-color" content="#64282a">
 <title>Happy New Year 2027</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Happy New Year 2027">
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonts.css?v=3">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
 <main id="stage">
   <section class="scene" id="s-open" aria-label="Mở đầu">
+    <div class="rig">
     <div class="slot" aria-hidden="true"></div>
-    <div class="chute"><div class="paper sheet" data-seed="3">
+    <div class="chute"><div class="paper sheet pre" data-seed="5">
+      <div class="note"><h2 class="script"></h2><div class="mono body"></div></div>
+      <button class="star in" data-next aria-label="Tiếp tục"></button>
+    </div><div class="paper sheet frogs" data-seed="3">
       <div class="msg"></div>
       <svg class="fstamp" viewBox="0 0 160 140" aria-hidden="true"><path d="M12 8l140-3-6 128-140 2z"/><circle cx="58" cy="50" r="24"/><circle cx="106" cy="48" r="24"/><path d="M34 50h48M82 48h48M52 54h12M100 52h12M42 70C14 82 14 118 50 122c22 3 44 3 64 0 36-6 36-40 8-52M44 98c24-7 50-8 76-3"/></svg>
       <button class="star in" data-next aria-label="Tiếp tục"></button>
@@ -42,6 +46,7 @@
 <path d="M210 700c60-12 116-32 146-62-10 34-70 66-146 82z" fill="#7fb043" stroke="none"/>
 <clipPath id="e1"><ellipse cx="270" cy="541" rx="57" ry="50"/></clipPath><g clip-path="url(#e1)"><ellipse cx="270" cy="541" rx="57" ry="50" fill="#fdfaf0" stroke="none"/><path d="M206 548c30-6 22 34 50 50h-60z" fill="#cfe3c8" stroke="none"/><circle cx="265" cy="524" r="10" fill="#160a04" stroke="none"/><g class="lid"><path d="M190 400H350V514C300 505 256 518 200 556z" fill="#669c3a"/></g></g><ellipse cx="270" cy="541" rx="57" ry="50" fill="none"/><path d="M234 510c14-10 36-13 54-7" fill="none" stroke="#8abd4a" stroke-width="6"/><clipPath id="e2"><ellipse cx="165" cy="570" rx="59" ry="54"/></clipPath><g clip-path="url(#e2)"><ellipse cx="165" cy="570" rx="59" ry="54" fill="#fdfaf0" stroke="none"/><path d="M96 575c34-8 22 36 54 54h-60z" fill="#cfe3c8" stroke="none"/><circle cx="172" cy="555" r="10" fill="#160a04" stroke="none"/><g class="lid"><path d="M80 430H250V546C190 540 146 556 90 590z" fill="#669c3a"/></g></g><ellipse cx="165" cy="570" rx="59" ry="54" fill="none"/><path d="M128 537c14-11 36-14 56-8" fill="none" stroke="#8abd4a" stroke-width="6"/><path d="M141 688c62-42 148-72 232-68M228 671c26-14 56-24 88-28" fill="none" stroke-width="6"/>
 </g></svg></div>
+    </div>
   </section>
 
   <section class="scene" id="s-post" aria-label="Postcard và bó hoa">
@@ -57,7 +62,6 @@
       </div>
       <div class="post-r">
         <canvas id="bouquet" aria-label="Bó hoa hồng bằng ký tự ASCII đang nở và xoay"></canvas>
-        <div class="hud" aria-hidden="true"><span class="hud-t"></span><span class="hud-s"></span></div>
       </div>
     </div>
   </section>
@@ -71,9 +75,7 @@
 
   <section class="scene" id="s-letter" aria-label="Lá thư">
     <div class="paper big" data-seed="37">
-      <div class="let-l"><h2 class="script grad"></h2><p class="pen sub2"></p><p class="mono date"></p>
-        <svg class="rose" viewBox="0 0 120 190" aria-hidden="true"><path pathLength="1" d="M60 62c-9 2-16-5-13-13 3-9 17-11 23-3 7 9 1 23-11 25C43 74 32 61 35 46 38 29 57 20 73 27c17 7 23 27 14 43-9 15-30 20-45 10M35 46c-10 2-15 10-13 20 3 15 19 26 38 26s35-10 39-25c2-10-2-18-12-22M42 86c-6 6-14 8-21 5M80 86c6 6 13 8 20 5M60 92c4 30 2 60-6 92M62 128c10-16 24-22 40-20-4 16-20 26-41 26M59 154c-10-14-22-19-37-16 5 14 18 22 36 21"/></svg>
-      </div>
+      <div class="let-l"><h2 class="script grad"></h2><button class="snap" aria-label="Phóng to tấm hình"></button></div>
       <div class="let-r" tabindex="0" aria-label="Nội dung lá thư"><div class="ruled"></div></div>
     </div>
   </section>
@@ -94,8 +96,8 @@
 </nav>
 <p id="turn" class="hand">xoay ngang máy để xem đẹp hơn</p>
 <div id="box" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh lớn"><figure></figure><button class="close" aria-label="Đóng"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
-<script src="config.js"></script>
-<script src="bouquet.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="bouquet.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

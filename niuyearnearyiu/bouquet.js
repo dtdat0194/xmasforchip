@@ -8,7 +8,7 @@ const T={skirt:.15,wrap:.55,bow:1.75,green:2.25,sprig:2.35,sheets:2.45,florets:3
 const WAIST=-.44,BOTTOM=-1.20,DOME=[0,-.065,0],R=.79,NROSE=19,ROSE=.216,TILT=.57,FLAT=.62,FLASH=.3;
 const P={SKIRT:1,WRAP:2,WRAPRED:3,BOW:4,GREEN:5,LEAF:6,GOLD:7,DARK:8,RED:9,FLORET:10,ROSE:11,TAG:40};
 const C={cream:[206,218,234],paper:[142,160,186],red:[58,112,232],wine:[38,74,176],green:[24,72,74],mint:[108,176,172],gold:[176,192,216],dark:[62,70,86],white:[196,214,240]};
-const GL=" .`'-_:~=+*/\\|()<>{}[]icvxoetnasuprz0Q8S$&#B@%Ilyw3";
+const GL=" .`'-_:~=+*/\\|()<>{}[]icvxoetnasuprz0Q8S$&#B@%Ilyw3♥";
 const G=Object.fromEntries([...GL].map((c,i)=>[c,i])),glyphs=s=>[...s].map(c=>G[c]);
 const RAMP={
   rose:glyphs(".:-=+cxoetnasuprz0QS8$&B#"),
@@ -116,7 +116,7 @@ window.createBouquet=function(canvas,opt={}){
     if(canvas.width!==W||canvas.height!==H||nc!==cols||nr!==rows){canvas.width=W;canvas.height=H;cols=nc;rows=nr;const n=cols*rows;zb=new Float32Array(n);cr=new Float32Array(n);cg=new Float32Array(n);cb=new Float32Array(n);li=new Float32Array(n);wt=new Float32Array(n);pt=new Uint8Array(n);fr=new Float32Array(n);data=new Uint8Array(n*4)}
     ox=Math.floor((W-cols*cw)/2);oy=Math.floor((H-rows*ch)/2);U=Math.min(W*.40,H*.45);midX=cols/2;midY=rows*.485;
     const a=document.createElement('canvas');a.width=cw*GL.length;a.height=ch;const x=a.getContext('2d');x.font=`700 ${cw*1.58}px "Roboto Mono","DejaVu Sans Mono",Menlo,Consolas,monospace`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
-    [...GL].forEach((c,i)=>{x.save();x.beginPath();x.rect(i*cw,0,cw,ch);x.clip();x.fillText(c,(i+.5)*cw,ch*.54);x.restore()});atlas=a;
+    [...GL].forEach((c,i)=>{x.save();x.beginPath();x.rect(i*cw,0,cw,ch);x.clip();if(c==='♥'){const X=i*cw,q=ch*.16,w=cw,h=ch*.72;x.beginPath();x.moveTo(X+w/2,q+h);x.bezierCurveTo(X-w*.25,q+h*.45,X+w*.08,q-h*.22,X+w/2,q+h*.24);x.bezierCurveTo(X+w*.92,q-h*.22,X+w*1.25,q+h*.45,X+w/2,q+h);x.fill()}else x.fillText(c,(i+.5)*cw,ch*.54);x.restore()});atlas=a;
     if(gl){gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.uniform2f(loc('cell'),cw,ch);gl.uniform2f(loc('grid'),cols,rows);gl.uniform2f(loc('res'),W,H);gl.uniform2f(loc('off'),ox,oy)}
     if(!running)render()}
   // --- chiếu + z-buffer
@@ -163,7 +163,7 @@ window.createBouquet=function(canvas,opt={}){
       else{const R=rampOf(p),v=clamp(l*1.02+(h-.5)*.16);ch=R[Math.min(R.length-1,v*R.length|0)]}
       
       const j=i*4;data[j]=Math.min(255,r*k);data[j+1]=Math.min(255,g*k);data[j+2]=Math.min(255,b*k);data[j+3]=ch}
-    if(tagAt){const r0=tagAt(.17),rEnd=tagAt(.93);['I','love','you','<3'].forEach((s,n)=>{const p0=tagAt(.17+n*.2);if(!p0||!r0)return;p0[1]=Math.round(r0[1])+(rows<70?1:2)*n;const b=(t-T.tag)%1.1,beat=Math.exp(-((b/.08)**2))+.55*Math.exp(-(((b-.24)/.08)**2)),x0=Math.round(p0[0]-s.length/2);[...s].forEach((c,m)=>{const x=x0+m,y=p0[1]|0;if(x<0||x>=cols||y<0||y>=rows||zb[y*cols+x]>p0[2]+.06)return;const v=s==='<3'?[(90+90*beat),(160+70*beat),255]:[232,242,255];set(x,y,G[c],...v)})})}}
+    if(tagAt){const r0=tagAt(.17),rEnd=tagAt(.93);['I','lava','you','♥'].forEach((s,n)=>{const p0=tagAt(.17+n*.2);if(!p0||!r0)return;p0[1]=Math.round(r0[1])+(rows<70?1:2)*n;const b=(t-T.tag)%1.1,beat=Math.exp(-((b/.08)**2))+.55*Math.exp(-(((b-.24)/.08)**2)),x0=Math.round(p0[0]-s.length/2);[...s].forEach((c,m)=>{const x=x0+m,y=p0[1]|0;if(x<0||x>=cols||y<0||y>=rows||zb[y*cols+x]>p0[2]+.06)return;const v=s==='♥'?[255,(40+80*beat),(58+80*beat)]:[232,242,255];set(x,y,G[c],...v)})})}}
   function project(x,y,z){const X=x*cy+z*sy,Z0=z*cy-x*sy,Z=y*ST+Z0*CT,k=CAM/(CAM-Z);return[midX+X*k*U/cw,midY-(y*CT-Z0*ST+.13)*k*U/ch,Z]}
   const front=(c,q,z)=>{c|=0;q|=0;if(c<0||q<0||c>=cols||q>=rows)return false;const i=q*cols+c;return!pt[i]||zb[i]<z};
   function extras(){ROSES.forEach((q,n)=>{const a=t-(q.open+.8*T.openDur);if(a<=0||a>1.4)return;POP[n].forEach(g=>{const v=g[2],x=q.p[0]+q.d[0]*.14+cos(g[0])*v*a,y=q.p[1]+q.d[1]*.14+g[1]*a-.8*a*a,z=q.p[2]+q.d[2]*.14+sin(g[0])*v*a,[c,r,Z]=project(x,y,z),s=(1-a/1.4)**1.2;if(front(c,r,Z))set(c,r,s>.6?G['*']:s>.3?G['+']:G['.'],190*s,222*s,255*s)})});
