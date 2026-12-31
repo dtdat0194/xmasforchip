@@ -24,8 +24,7 @@ window.CARD_CONFIG = {
 
   // ---------- 2. POSTCARD + BÓ HOA ----------
   postcard: {
-    heading: "Happy New Year,\nMy Love!",       // \n là xuống dòng
-    text: "Mùa đông thì hoa mau tàn, nên anh trồng cho em một bó bằng chữ. Nó nở chậm thôi, nhưng sẽ không bao giờ héo.",
+    text: "Maybe I don't say this enough, but I deeply appreciate every single thing you do for me and you matter more than you think you do.",
     to: "Chip",                                 // dòng "To"
     from: "Ti",                                  // dòng "From"
     place: "31.12.2026",                          // dòng "Date"
@@ -35,7 +34,11 @@ window.CARD_CONFIG = {
   // Từ nhỏ đến lớn. Muốn đổi hình: thay file trong thư mục photos/ (tỉ lệ 8:9 là đẹp nhất).
   photos: {
     heading: "Highlights",
-    items: ["photos/1.jpg", "photos/2.jpg", "photos/3.jpg"],
+    items: [
+      { src: "photos/1.jpg", caption: "Saw her." },
+      { src: "photos/2.jpg", caption: "Wanted her. Got her." },
+      { src: "photos/3.jpg", caption: "Now she bullies me." },
+    ],
   },
 
   // ---------- 4. LÁ THƯ VIẾT TAY ----------
@@ -59,6 +62,5 @@ window.CARD_CONFIG = {
     video: "",
     videoSize: 0.6,                               // cỡ video so với màn hình (0.6 = 60%)
     finalHeading: "Happy New Year",
-    finalText: "Chúc mừng năm mới, Chíp.",
   },
 };
