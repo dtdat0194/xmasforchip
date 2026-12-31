@@ -85,7 +85,7 @@ export const CONFIG = {
   wish: {
     prompt: "make a wish for 2027 >",
     skip: "[ skip ]",
-    send: "[ send ]",
+    send: "[ send > ]",
   },
 
   finale: {

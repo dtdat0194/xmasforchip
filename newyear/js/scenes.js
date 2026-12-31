@@ -74,6 +74,7 @@ export function createShow(audio, reduceMotion) {
     receiptDone: false,
     countN: 10,
     countAge: 0,
+    countdownDone: false,
     yearFall: [],
     yearLanded: 0,
     greetN: 0,
@@ -99,7 +100,7 @@ export function createShow(audio, reduceMotion) {
     for (let i = 0; i < n; i++) {
       sky.stars.push({
         x: hash(i, 2, 9) * layout.COLS,
-        y: hash(i, 5, 3) * layout.ROWS * 0.72,
+        y: (layout.safeTop || 3) + hash(i, 5, 3) * layout.ROWS * 0.62,
         g: STAR_GLYPHS[i % STAR_GLYPHS.length],
         p: hash(i, 8, 1) * 6,
         s: 0.4 + hash(i, 4, 7) * 0.8,
@@ -110,7 +111,7 @@ export function createShow(audio, reduceMotion) {
     for (let i = 0; i < cn; i++) {
       sky.clouds.push({
         x: hash(i, 11, 2) * layout.COLS,
-        y: 3 + hash(i, 13, 4) * layout.ROWS * 0.22,
+        y: (layout.safeTop || 3) + 1 + hash(i, 13, 4) * layout.ROWS * 0.18,
         w: 8 + Math.floor(hash(i, 15, 6) * 8),
         v: 0.18 + hash(i, 17, 8) * 0.22,
       });
@@ -134,7 +135,7 @@ export function createShow(audio, reduceMotion) {
   function launchFirework(gx, gy, layout, big) {
     const max = reduceMotion ? 2 : 5;
     if (sky.fireworks.length >= max) sky.fireworks.shift();
-    const targetY = clamp(gy, 3, layout.ROWS * 0.62);
+    const targetY = clamp(gy, (layout.safeTop || 3) + 1, layout.ROWS * 0.58);
     const targetX = clamp(gx, 2, layout.COLS - 3);
     sky.fireworks.push({
       x: targetX,
@@ -154,10 +155,11 @@ export function createShow(audio, reduceMotion) {
   function burst(fw, layout) {
     fw.phase = "burst";
     fw.age = 0;
-    const n = reduceMotion ? 22 : fw.big ? 72 : 56;
+    const n = reduceMotion ? 36 : fw.big ? 128 : 104;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
-      const sp = (fw.big ? 13 : 11) * (0.55 + Math.random() * 0.7);
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.18;
+      const ring = i % 3;
+      const sp = (fw.big ? 15 : 13) * (0.42 + ring * 0.22 + Math.random() * 0.45);
       fw.parts.push({
         x: fw.x,
         y: fw.y,
@@ -165,20 +167,21 @@ export function createShow(audio, reduceMotion) {
         vy: Math.sin(a) * sp * 0.72,
         ch: FW_GLYPHS[i % FW_GLYPHS.length],
         color: FW_COLORS[(i + ((Math.random() * 3) | 0)) % FW_COLORS.length],
-        life: 1.15 + Math.random() * 0.7,
+        life: 1.35 + Math.random() * 0.75,
         age: 0,
       });
     }
+    fw.flash = 0.22;
     audio.play("pop");
     if (!reduceMotion) {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 16; i++) {
         sky.sparks.push({
           x: fw.x,
           y: fw.y,
-          vx: (Math.random() - 0.5) * 10,
-          vy: (Math.random() - 0.5) * 6,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.5) * 8,
           age: 0,
-          life: 0.35 + Math.random() * 0.3,
+          life: 0.4 + Math.random() * 0.35,
         });
       }
     }
@@ -195,6 +198,7 @@ export function createShow(audio, reduceMotion) {
           burst(fw, layout);
         }
       } else {
+        if (fw.flash > 0) fw.flash -= dt;
         for (const p of fw.parts) {
           p.age += dt;
           p.vy += 7.5 * dt;
@@ -275,10 +279,28 @@ export function createShow(audio, reduceMotion) {
         grid.put(fw.x, fw.y + 1, "'", PAL.warm(0.7), 29);
         grid.put(fw.x, fw.y + 2, ".", PAL.peach(0.45), 28);
       } else {
+        if (fw.flash > 0) {
+          const pulse = clamp(fw.flash / 0.22, 0, 1);
+          const core = [
+            [0, 0, "@"],
+            [-1, 0, "*"],
+            [1, 0, "*"],
+            [0, -1, "+"],
+            [0, 1, "+"],
+            [-1, -1, "o"],
+            [1, -1, "o"],
+            [-1, 1, "x"],
+            [1, 1, "x"],
+          ];
+          for (const [dx, dy, ch] of core) {
+            grid.put(fw.x + dx, fw.y + dy, ch, PAL.warm(0.75 + 0.25 * pulse), 42);
+          }
+        }
         for (const p of fw.parts) {
           const fade = 1 - p.age / p.life;
-          const tw = fade * (0.65 + 0.35 * Math.sin(p.age * 18 + p.x));
-          grid.put(p.x, p.y, fade < 0.25 ? "." : p.ch, p.color(tw), 31);
+          const hold = p.age < 0.35 ? 1 : fade;
+          const tw = Math.min(1, hold * (0.82 + 0.18 * Math.sin(p.age * 18 + p.x)));
+          grid.put(p.x, p.y, fade < 0.18 ? "." : p.ch, p.color(tw), 33);
         }
       }
     }
@@ -298,7 +320,7 @@ export function createShow(audio, reduceMotion) {
 
   function prepareYearFall(layout) {
     const box = contentBox(layout);
-    const scale = fitScale("2027", box.w - 2, layout.ROWS > 50 ? 3 : 2);
+    const scale = fitScale("2027", box.w - 2, layout.COLS >= 48 ? 2 : 1);
     const { w, h } = measure("2027", scale);
     const ox = box.x + Math.floor((box.w - w) / 2);
     const oy = Math.floor(layout.ROWS * 0.28);
@@ -322,9 +344,11 @@ export function createShow(audio, reduceMotion) {
   async function preparePhoto(layout) {
     const slot = CONFIG.photos[state.photoIndex];
     const box = contentBox(layout);
+    const top = (layout.safeTop || 3) + 2;
+    const bottom = layout.ROWS - (layout.safeBottom || 3) - 6;
     const fw = Math.max(16, box.w - 4);
-    const fh = Math.max(14, Math.min(Math.floor(layout.ROWS * 0.52), layout.ROWS - 14));
-    state.photoFrame = { x: box.x + 2, y: 5, w: fw, h: fh };
+    const fh = Math.max(12, Math.min(Math.floor(layout.ROWS * 0.5), bottom - top));
+    state.photoFrame = { x: box.x + 2, y: top, w: fw, h: fh };
     state.photoReveal = 0;
     state.photoCaptionN = 0;
     state.photoReady = false;
@@ -345,7 +369,7 @@ export function createShow(audio, reduceMotion) {
 
   function letterLines(layout) {
     const box = contentBox(layout);
-    const width = Math.max(18, box.w - 6);
+    const width = Math.max(12, box.w - 6);
     const lines = [CONFIG.letter.greeting, ""];
     for (const p of CONFIG.letter.paragraphs) {
       lines.push(...wrapText(p, width));
@@ -361,18 +385,32 @@ export function createShow(audio, reduceMotion) {
 
   function receiptLines(layout) {
     const box = contentBox(layout);
-    const width = Math.min(box.w - 6, 42);
-    const lines = [CONFIG.receipt.header, ""];
-    for (const it of CONFIG.receipt.items) lines.push(padReceipt(it.label, it.value, width));
+    const width = Math.max(16, Math.min(box.w - 4, 42));
+    const lines = [CONFIG.receipt.header.slice(0, width), ""];
+    for (const it of CONFIG.receipt.items) {
+      const label = String(it.label);
+      const value = String(it.value);
+      if (label.length + value.length + 4 > width) {
+        lines.push(label.slice(0, width));
+        lines.push(("  " + value).slice(0, width));
+      } else {
+        lines.push(padReceipt(label, value, width));
+      }
+    }
     lines.push("");
     for (const b of CONFIG.receipt.bars) {
       const bar = "[" + "#".repeat(b.filled) + "-".repeat(Math.max(0, b.total - b.filled)) + "]";
-      lines.push(`${b.label}  ${bar} ${b.pct}`);
+      const line = `${b.label} ${bar} ${b.pct}`;
+      if (line.length <= width) lines.push(line);
+      else {
+        lines.push(String(b.label).slice(0, width));
+        lines.push((bar + " " + b.pct).slice(0, width));
+      }
     }
     lines.push("");
-    lines.push(CONFIG.receipt.tear);
-    lines.push(CONFIG.receipt.total);
-    lines.push(CONFIG.receipt.footer);
+    lines.push(CONFIG.receipt.tear.slice(0, width));
+    lines.push(...wrapText(CONFIG.receipt.total, width));
+    lines.push(...wrapText(CONFIG.receipt.footer, width));
     return { lines, width };
   }
 
@@ -385,6 +423,7 @@ export function createShow(audio, reduceMotion) {
     if (id === "countdown") {
       state.countN = 10;
       state.countAge = 0;
+      state.countdownDone = false;
     }
     if (id === "midnight") {
       prepareYearFall(layout);
@@ -431,12 +470,12 @@ export function createShow(audio, reduceMotion) {
 
     if (state.id === "countdown") {
       state.countAge += dt;
-      if (state.countAge >= 1) {
-        state.countAge -= 1;
-        if (state.countN > 1) {
-          state.countN -= 1;
-          audio.play("tick");
-        }
+      if (state.countN > 1 && state.countAge >= 1) {
+        state.countAge = 0;
+        state.countN -= 1;
+        audio.play("tick");
+      } else if (state.countN <= 1 && state.countAge >= 1.2) {
+        state.countdownDone = true;
       }
     }
 
@@ -566,11 +605,11 @@ export function createShow(audio, reduceMotion) {
   function drawCountdown(grid, layout) {
     const box = contentBox(layout);
     const label = String(state.countN);
-    const scale = fitScale(label.length === 2 ? "10" : "8", box.w - 4, layout.ROWS > 48 ? 4 : 3);
+    const scale = fitScale(label.length === 2 ? "10" : "8", box.w - 4, layout.ROWS > 40 ? 3 : 2);
     const { w, h } = measure(label, scale);
     const x = box.x + Math.floor((box.w - w) / 2);
     const y = Math.floor((layout.ROWS - h) / 2) - 1;
-    grid.wipeRect(x - 2, y - 2, x + w + 1, y + h + 1, 35);
+    grid.wipeRect(x - 2, y - 2, x + w + 1, y + h + 1, 51);
     const decodeT = reduceMotion ? 1 : clamp(state.countAge / 0.48, 0, 1);
     const cells = inkCells(label, scale);
     for (let i = 0; i < cells.length; i++) {
@@ -578,19 +617,19 @@ export function createShow(audio, reduceMotion) {
       const settle = decodeT > hash(c.x, c.y, state.countN);
       const ch = settle ? "#" : DECODE[(Math.floor(state.clock * 18) + i) % DECODE.length];
       const col = settle ? PAL.gold(0.98) : PAL.ice(0.75);
-      grid.put(x + c.x, y + c.y, ch, col, 40);
+      grid.put(x + c.x, y + c.y, ch, col, 52);
     }
-    const capY = Math.min(y + h + 2, layout.ROWS - 11);
+    const capY = Math.min(y + h + 2, layout.ROWS - (layout.safeBottom || 3) - 2);
     grid.wipeRect(box.x, capY, box.x + box.w - 1, capY, 36);
     grid.textCenter(layout.COLS, capY, "until midnight", PAL.dim(0.85), 36);
   }
 
   function drawMidnight(grid, layout) {
-    grid.wipeRect(state.yearOx - 2, state.yearOy - 2, state.yearOx + state.yearW + 1, state.yearOy + state.yearH + 3, 35);
+    grid.wipeRect(state.yearOx - 2, state.yearOy - 2, state.yearOx + state.yearW + 1, state.yearOy + state.yearH + 3, 51);
     for (const p of state.yearFall) {
       if (state.t < p.delay) continue;
       const ch = p.landed ? "#" : DECODE[Math.floor(p.y + state.clock * 10) % DECODE.length];
-      grid.put(p.x, p.y, ch, p.landed ? PAL.gold(1) : PAL.ice(0.8), 40);
+      grid.put(p.x, p.y, ch, p.landed ? PAL.gold(1) : PAL.ice(0.8), 52);
     }
     if (state.midnightShow) {
       const g = CONFIG.midnight.greeting.slice(0, Math.floor(state.greetN));
@@ -600,7 +639,7 @@ export function createShow(audio, reduceMotion) {
 
   function drawLetter(grid, layout) {
     const box = contentBox(layout);
-    const y0 = 3;
+    const y0 = layout.safeTop || 3;
     if (state.envelope < 1) {
       const flap = state.envelope;
       const mid = box.x + Math.floor(box.w / 2);
@@ -620,7 +659,8 @@ export function createShow(audio, reduceMotion) {
     const full = lines.join("\n");
     const shown = full.slice(0, Math.floor(state.letterN));
     const shownLines = shown.split("\n");
-    const h = Math.min(layout.ROWS - 10, Math.max(lines.length + 4, Math.floor(layout.ROWS * 0.52)));
+    const room = layout.ROWS - y0 - (layout.safeBottom || 3) - 1;
+    const h = Math.min(room, Math.max(lines.length + 3, Math.floor(layout.ROWS * 0.5)));
     const x0 = box.x + 1;
     const x1 = box.x + box.w - 2;
     grid.wipeRect(x0, y0, x1, y0 + h, 18);
@@ -630,7 +670,7 @@ export function createShow(audio, reduceMotion) {
       grid.put(x1, y0 + y, "|", PAL.gold(0.85), 20);
     }
     grid.text(x0, y0 + h, "+" + "-".repeat(x1 - x0 - 1) + "+", PAL.gold(0.9), 20);
-    for (let i = 0; i < shownLines.length && i < h - 1; i++) {
+    for (let i = 0; i < shownLines.length && i < h - 2; i++) {
       const line = shownLines[i];
       const isLast = i === shownLines.length - 1 && !state.letterDone;
       const cursor = isLast && Math.floor(state.clock * 2.4) % 2 === 0 ? "_" : "";
@@ -642,31 +682,32 @@ export function createShow(audio, reduceMotion) {
     const box = contentBox(layout);
     const { lines, width } = receiptLines(layout);
     const shown = Math.floor(state.receiptN);
-    const x0 = Math.max(2, box.x + Math.floor((box.w - width - 2) / 2));
-    const maxVis = layout.ROWS - 6;
+    const x0 = Math.max(1, box.x + Math.floor((box.w - width - 2) / 2));
+    const top = layout.safeTop || 3;
+    const maxVis = Math.max(6, layout.ROWS - top - (layout.safeBottom || 3) - 2);
     const start = Math.max(0, shown - maxVis);
     const paperH = Math.min(shown, maxVis);
-    grid.wipeRect(x0 - 2, 2, x0 + width + 2, 4 + paperH, 18);
-    grid.text(x0 - 1, 2, "+" + "-".repeat(width) + "+", PAL.dim(0.7), 21);
+    grid.wipeRect(x0 - 2, top, x0 + width + 2, top + 2 + paperH, 18);
+    grid.text(x0 - 1, top, "+" + "-".repeat(width) + "+", PAL.dim(0.7), 21);
     for (let i = start; i < shown; i++) {
-      const y = 3 + (i - start);
+      const y = top + 1 + (i - start);
       const line = lines[i];
       const col = i === 0 ? PAL.gold(0.95) : line.startsWith("TOTAL") ? PAL.rose(0.95) : PAL.warm(0.9);
       grid.put(x0 - 1, y, "|", PAL.dim(0.65), 21);
       grid.text(x0, y, line.padEnd(width, " ").slice(0, width), col, 22);
       grid.put(x0 + width, y, "|", PAL.dim(0.65), 21);
     }
-    grid.text(x0 - 1, 3 + paperH, "+" + "-".repeat(width) + "+", PAL.dim(0.7), 21);
+    grid.text(x0 - 1, top + 1 + paperH, "+" + "-".repeat(width) + "+", PAL.dim(0.7), 21);
     if (!state.receiptDone) {
-      grid.text(x0, 3 + Math.min(shown, maxVis) - start, "_", PAL.gold(0.8), 23);
+      grid.text(x0, top + 1 + Math.min(shown, maxVis) - start, "_", PAL.gold(0.8), 23);
     }
   }
 
   function drawPhotos(grid, layout) {
     const box = contentBox(layout);
     const fr = state.photoFrame || { x: box.x + 2, y: 5, w: box.w - 4, h: 16 };
-    grid.wipeRect(fr.x - 1, 2, fr.x + fr.w, fr.y + fr.h + 6, 16);
-    grid.textCenter(layout.COLS, 3, "<  highlights  >", PAL.dim(0.85), 20);
+    grid.wipeRect(fr.x - 1, layout.safeTop || 3, fr.x + fr.w, fr.y + fr.h + 6, 16);
+    grid.textCenter(layout.COLS, layout.safeTop || 3, "<  highlights  >", PAL.dim(0.85), 20);
     const right = fr.x + fr.w - 1;
     grid.text(fr.x, fr.y, "+" + "-".repeat(Math.max(1, fr.w - 2)) + "+", PAL.gold(0.9), 20);
     for (let y = 1; y < fr.h; y++) {
@@ -705,11 +746,11 @@ export function createShow(audio, reduceMotion) {
 
   function drawBucket(grid, layout) {
     const box = contentBox(layout);
-    grid.wipeRect(box.x, 2, box.x + box.w - 1, layout.ROWS - 5, 16);
+    grid.wipeRect(box.x, layout.safeTop || 3, box.x + box.w - 1, layout.ROWS - (layout.safeBottom || 3), 16);
     const items = CONFIG.bucket.items;
     const gap = layout.ROWS > 46 ? 2 : 1;
     const block = 2 + items.length * gap;
-    const top = Math.max(5, Math.floor((layout.ROWS - 10 - block) / 2) + 2);
+    const top = Math.max((layout.safeTop || 3) + 2, Math.floor((layout.ROWS - 10 - block) / 2) + 2);
     grid.textCenter(layout.COLS, top - 2, CONFIG.bucket.title, PAL.gold(0.95), 22);
     for (let i = 0; i < items.length; i++) {
       const y = top + i * gap;
@@ -728,8 +769,7 @@ export function createShow(audio, reduceMotion) {
     const box = contentBox(layout);
     grid.wipeRect(box.x, Math.floor(layout.ROWS * 0.42), box.x + box.w - 1, Math.floor(layout.ROWS * 0.42) + 6, 16);
     if (state.wishPhase === "idle") {
-      grid.textCenter(layout.COLS, Math.floor(layout.ROWS * 0.46), CONFIG.wish.prompt, PAL.gold(0.95), 22);
-      grid.textCenter(layout.COLS, Math.floor(layout.ROWS * 0.54), CONFIG.wish.skip + "   " + CONFIG.wish.send, PAL.dim(0.75), 22);
+      grid.textCenter(layout.COLS, Math.floor(layout.ROWS * 0.58), CONFIG.wish.skip, PAL.dim(0.75), 22);
     }
     for (const b of state.wishBits) {
       grid.put(b.x, b.y, b.ch, PAL.gold(0.95), 28);
@@ -752,7 +792,7 @@ export function createShow(audio, reduceMotion) {
 
   function drawFinale(grid, layout) {
     const maxW = Math.max(16, layout.COLS - 4);
-    const budget = layout.ROWS - 6;
+    const budget = layout.ROWS - (layout.safeTop || 3) - (layout.safeBottom || 3) - 2;
     const gapCells = 1;
     const stacked = measureSpaced("NEW YEAR", 2, gapCells).w <= maxW
       ? [
@@ -776,15 +816,15 @@ export function createShow(audio, reduceMotion) {
       scales = scales.map((s) => Math.max(1, s - 1));
     }
     const total = heightOf(scales);
-    let y = Math.max(2, Math.floor((layout.ROWS - total) / 2) - 1);
-    grid.wipeRect(1, y - 2, layout.COLS - 2, Math.min(layout.ROWS - 4, y + total + 3), 34);
+    let y = Math.max(layout.safeTop || 3, Math.floor((layout.ROWS - total) / 2) - 1);
+    grid.wipeRect(1, y - 2, layout.COLS - 2, Math.min(layout.ROWS - (layout.safeBottom || 3), y + total + 3), 54);
     for (let i = 0; i < stacked.length; i++) {
-      stampSpacedCentered(grid, stacked[i].t, layout.COLS, y, stacked[i].c, scales[i], gapCells, "#");
+      stampSpacedCentered(grid, stacked[i].t, layout.COLS, y, stacked[i].c, scales[i], gapCells, "#", 56);
       y += GLYPH_H * scales[i] + 1;
     }
     y += 1;
     const sig = CONFIG.finale.signoff.slice(0, Math.floor(state.finaleN));
-    grid.textCenter(layout.COLS, y, sig, PAL.ice(0.95), 44);
+    grid.textCenter(layout.COLS, y, sig, PAL.ice(0.95), 56);
   }
 
   function draw(grid, layout) {
@@ -794,7 +834,10 @@ export function createShow(audio, reduceMotion) {
     drawFireworks(grid);
 
     if (state.id === "sky") {
-      grid.textCenter(layout.COLS, layout.ROWS - 8, CONFIG.sky.hint, PAL.gold(0.7 + 0.3 * Math.sin(state.clock * 2)), 10);
+      const cityTop = layout.ROWS - 12;
+      const hintY = Math.max((layout.safeTop || 3) + 6, Math.min(cityTop - 3, layout.ROWS - (layout.safeBottom || 3) - 4));
+      grid.wipeRect(0, hintY, layout.COLS - 1, hintY, 12);
+      grid.textCenter(layout.COLS, hintY, CONFIG.sky.hint, PAL.gold(0.75 + 0.25 * Math.sin(state.clock * 2)), 14);
     } else if (state.id === "countdown") {
       drawCountdown(grid, layout);
     } else if (state.id === "midnight") {
@@ -845,13 +888,13 @@ export function createShow(audio, reduceMotion) {
     }
     if (state.id === "countdown") {
       state.countN = 1;
-      state.countAge = 0.9;
+      state.countAge = 0.6;
     }
   }
 
   function canAdvance(layout) {
     if (state.id === "sky") return true;
-    if (state.id === "countdown") return state.countN <= 1 && state.countAge > 0.55;
+    if (state.id === "countdown") return true;
     if (state.id === "midnight") return state.midnightShow && state.greetN >= CONFIG.midnight.greeting.length;
     if (state.id === "letter") return state.letterDone;
     if (state.id === "receipt") return state.receiptDone;
@@ -867,7 +910,7 @@ export function createShow(audio, reduceMotion) {
     const box = contentBox(layout);
     const gap = layout.ROWS > 46 ? 2 : 1;
     const block = 2 + state.checked.length * gap;
-    const top = Math.max(5, Math.floor((layout.ROWS - 10 - block) / 2) + 2);
+    const top = Math.max((layout.safeTop || 3) + 2, Math.floor((layout.ROWS - 10 - block) / 2) + 2);
     const y = top + i * gap;
     const x = box.x + box.w - 4;
     if (!reduceMotion) {
@@ -887,7 +930,7 @@ export function createShow(audio, reduceMotion) {
   function bucketIndexAt(gy, layout) {
     const gap = layout.ROWS > 46 ? 2 : 1;
     const block = 2 + CONFIG.bucket.items.length * gap;
-    const top = Math.max(5, Math.floor((layout.ROWS - 10 - block) / 2) + 2);
+    const top = Math.max((layout.safeTop || 3) + 2, Math.floor((layout.ROWS - 10 - block) / 2) + 2);
     const i = Math.round((gy - top) / gap);
     if (i < 0 || i >= CONFIG.bucket.items.length) return -1;
     const y = top + i * gap;
@@ -896,9 +939,10 @@ export function createShow(audio, reduceMotion) {
   }
 
   function startWish(text, layout) {
+    if (state.wishPhase !== "idle") return;
     const wish = String(text || "").trim();
     if (!wish) {
-      state.wishPhase = "done";
+      skipWish();
       return;
     }
     state.wish = wish;

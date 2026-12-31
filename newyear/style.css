@@ -67,13 +67,21 @@ body {
   pointer-events: auto;
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 42%;
   transform: translate(-50%, -10%);
-  width: min(86vw, 420px);
+  width: min(92vw, 460px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#wish-bar[hidden] {
+  display: none;
 }
 
 #wish {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   border: 0;
   border-bottom: 1px solid rgba(240, 213, 154, 0.45);
   background: rgba(7, 11, 24, 0.35);
@@ -82,6 +90,19 @@ body {
   padding: 8px 4px;
   outline: none;
   text-align: center;
+}
+
+#wish-send {
+  flex: 0 0 auto;
+  pointer-events: auto;
+  font: 600 13px/1.2 "JetBrains Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
+  color: #f0d59a;
+  background: transparent;
+  border: 0;
+  padding: 10px 4px;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .sr {

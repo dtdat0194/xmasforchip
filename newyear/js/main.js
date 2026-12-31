@@ -19,6 +19,7 @@ const hintEl = document.getElementById("hint");
 const progEl = document.getElementById("progress");
 const wishInput = document.getElementById("wish");
 const wishBar = document.getElementById("wish-bar");
+const wishSend = document.getElementById("wish-send");
 
 let last = performance.now();
 let unlocked = false;
@@ -41,6 +42,7 @@ function syncChrome() {
   wishBar.hidden = !lanternIdle;
   if (lanternIdle) {
     wishInput.placeholder = CONFIG.wish.prompt;
+    wishSend.textContent = CONFIG.wish.send;
   } else if (document.activeElement === wishInput) {
     wishInput.blur();
   }
@@ -167,14 +169,12 @@ function onPointerUp(e) {
   syncChrome();
 }
 
+function wishField(target) {
+  return target === wishInput || target === wishSend || (target && target.closest && target.closest("#wish-bar"));
+}
+
 function onKey(e) {
-  if (e.target === wishInput) {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      submitWish();
-    }
-    return;
-  }
+  if (wishField(e.target)) return;
   if (e.key === "m" || e.key === "M") {
     audio.toggleMute();
     syncChrome();
@@ -198,6 +198,7 @@ function onKey(e) {
 }
 
 function submitWish() {
+  if (show.state.id !== "lantern" || show.state.wishPhase !== "idle") return;
   const text = wishInput.value;
   wishInput.value = "";
   show.startWish(text, layout);
@@ -226,8 +227,14 @@ wishInput.addEventListener("input", () => {
 wishInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
+    e.stopPropagation();
     submitWish();
   }
+});
+wishBar.addEventListener("submit", (e) => {
+  e.preventDefault();
+  unlock();
+  submitWish();
 });
 
 window.addEventListener("pointerdown", onPointerDown);
@@ -249,6 +256,9 @@ function frame(now) {
     show.rebuildSky(layout);
   }
   show.update(dt, layout);
+  if (show.state.id === "countdown" && show.state.countdownDone) {
+    go("midnight");
+  }
   show.draw(grid, layout);
   grid.paint(ctx, gctx, glyphCanvas, layout, !reduceMotion);
   syncChrome();

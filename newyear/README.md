@@ -29,7 +29,8 @@ Then open `http://localhost:8080/newyear/`.
 - On the letter, tap to finish the typewriter.
 - On highlights, swipe or tap the left/right edge to change photos.
 - On the bucket list, tap a line to check it.
-- On the wish screen, type a wish and press Enter, or skip. The wish is not stored or sent anywhere.
+- On the wish screen, type a wish and press Enter or `[ send > ]`, or skip. The wish is not stored or sent anywhere.
+- The countdown runs from 10 to 1, then continues to 2027 on its own. `[ next > ]` skips ahead.
 - `[ replay ]` on the finale starts over.
 - The finale banner stacks as `HAPPY` / `NEW YEAR` / `CHIP` when the grid is wide enough, otherwise `NEW` and `YEAR` split onto their own lines. The bottom hint becomes `[ replay ]`.
 

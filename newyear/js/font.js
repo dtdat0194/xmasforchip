@@ -109,7 +109,7 @@ export function measureSpaced(text, scale = 1, gapCells = 1) {
   };
 }
 
-export function stampSpaced(grid, text, x, y, color, scale = 1, gapCells = 1, ink = "#") {
+export function stampSpaced(grid, text, x, y, color, scale = 1, gapCells = 1, ink = "#", z = 40) {
   const s = String(text);
   let cx = x;
   for (let i = 0; i < s.length; i++) {
@@ -120,7 +120,7 @@ export function stampSpaced(grid, text, x, y, color, scale = 1, gapCells = 1, in
         if (row[c] === " ") continue;
         for (let sy = 0; sy < scale; sy++) {
           for (let sx = 0; sx < scale; sx++) {
-            grid.put(cx + c * scale + sx, y + r * scale + sy, ink, color, 40);
+            grid.put(cx + c * scale + sx, y + r * scale + sy, ink, color, z);
           }
         }
       }
@@ -129,10 +129,10 @@ export function stampSpaced(grid, text, x, y, color, scale = 1, gapCells = 1, in
   }
 }
 
-export function stampSpacedCentered(grid, text, cols, y, color, scale = 1, gapCells = 1, ink = "#") {
+export function stampSpacedCentered(grid, text, cols, y, color, scale = 1, gapCells = 1, ink = "#", z = 40) {
   const { w } = measureSpaced(text, scale, gapCells);
   const x = Math.floor((cols - w) / 2);
-  stampSpaced(grid, text, x, y, color, scale, gapCells, ink);
+  stampSpaced(grid, text, x, y, color, scale, gapCells, ink, z);
   return { x, w, h: GLYPH_H * scale };
 }
 

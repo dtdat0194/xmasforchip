@@ -23,8 +23,9 @@ export function createLayout(canvas, glyphCanvas) {
 
     const portrait = state.H >= state.W;
     let cols;
-    if (state.W <= 430) cols = 56;
-    else if (portrait) cols = Math.max(50, Math.min(64, Math.round(state.W / 8)));
+    // Phone: fewer columns so body glyphs land around 12px on a 390px screen.
+    if (state.W <= 430) cols = 36;
+    else if (portrait) cols = Math.max(36, Math.min(48, Math.round(state.W / 11)));
     else cols = Math.max(80, Math.min(120, Math.round(state.W / 12)));
 
     state.COLS = cols;
@@ -34,6 +35,10 @@ export function createLayout(canvas, glyphCanvas) {
     state.contentCols = portrait ? cols : Math.min(cols, 68);
     state.contentX = Math.floor((cols - state.contentCols) / 2);
     state.CX0 = 0;
+    // HUD sits in the top and bottom bands; scene content stays inside these.
+    state.safeTop = Math.max(3, Math.ceil(36 / state.CH));
+    state.safeBottom = Math.max(3, Math.ceil(40 / state.CH));
+    state.fontPx = Math.max(7, Math.min(state.CH * 0.86, state.CW * 1.22));
 
     for (const c of [canvas, glyphCanvas]) {
       c.width = Math.max(1, Math.floor(state.W * state.DPR));
@@ -139,7 +144,7 @@ export function createGrid() {
     ctx.fillRect(0, 0, W, H);
 
     gctx.clearRect(0, 0, W, H);
-    const fontPx = Math.max(7, Math.min(CH * 0.86, CW * 1.22));
+    const fontPx = layout.fontPx || Math.max(7, Math.min(CH * 0.86, CW * 1.22));
     gctx.font = `600 ${fontPx}px ${FONT}`;
     gctx.textBaseline = "middle";
     gctx.textAlign = "center";
@@ -166,12 +171,12 @@ export function createGrid() {
       bctx.filter = `blur(${Math.max(1, Math.round(W * 0.005 * scale))}px)`;
       bctx.drawImage(glyphCanvas, 0, 0, bw, bh);
       ctx.globalCompositeOperation = "screen";
-      ctx.globalAlpha = 0.28;
+      ctx.globalAlpha = 0.4;
       ctx.drawImage(bloom, 0, 0, W, H);
       bctx.clearRect(0, 0, bw, bh);
       bctx.filter = `blur(${Math.max(2, Math.round(W * 0.016 * scale))}px)`;
       bctx.drawImage(glyphCanvas, 0, 0, bw, bh);
-      ctx.globalAlpha = 0.08;
+      ctx.globalAlpha = 0.14;
       ctx.drawImage(bloom, 0, 0, W, H);
       bctx.filter = "none";
       ctx.globalAlpha = 1;
