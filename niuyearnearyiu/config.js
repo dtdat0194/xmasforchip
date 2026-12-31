@@ -24,7 +24,7 @@ window.CARD_CONFIG = {
 
   // ---------- 2. POSTCARD + BÓ HOA ----------
   postcard: {
-    text: "Maybe I don't say this enough, but I deeply appreciate every single thing you do for me and you matter more than you think you do.",
+    text: "Maybe I don’t say this enough, but I deeply appreciate every single thing you do for me and you matter more than you think you do.",
     to: "Chip",                                 // dòng "To"
     from: "Ti",                                  // dòng "From"
     place: "31.12.2026",                          // dòng "Date"
@@ -59,8 +59,14 @@ window.CARD_CONFIG = {
   countdown: {
     beat: 1.15,                                   // mỗi số kéo dài bao nhiêu giây
     // Video chiếu sau số 0, trước Happy New Year. Để trống "" thì bỏ qua đoạn này.
-    video: "",
+    video: "video/newyear.mp4",
     videoSize: 0.6,                               // cỡ video so với màn hình (0.6 = 60%)
     finalHeading: "Happy New Year",
+    // Nút ở trang cuối: chữ hiện từng chữ, rồi chiếu video thứ hai, xong quay về Happy New Year
+    extra: {
+      button: "Open this",
+      text: "Thành quả tập luyện năm qua...",
+      video: "video/gym.mp4",
+    },
   },
 };

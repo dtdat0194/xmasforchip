@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .mark text{fill:#793133;stroke:none;font:700 11px var(--mono);text-anchor:middle}
 .stamp{width:calc(var(--u)*88);height:calc(var(--u)*108);padding:calc(var(--u)*8);background:#fdf7f1;outline:calc(var(--u)*5) dotted #fdf7f1;outline-offset:calc(var(--u)*-2.5)}
 .stamp i{height:100%;display:grid;place-content:center;background:linear-gradient(150deg,#943f42,#602426);color:var(--cream);font:normal 900 calc(var(--u)*34)/.95 'Archivo Wide';font-stretch:125%} .stamp b{font-weight:inherit;display:block}
-.say{margin:auto 0;font-size:max(18.5px,calc(var(--u)*49));line-height:1.28;color:#7a3135;text-wrap:pretty}
+.say{margin:auto 0;font-family:var(--letter);font-weight:400;font-size:max(17px,calc(var(--u)*42));line-height:1.45;color:#7a3135;text-wrap:pretty}
 .addr{font-family:var(--letter)} .addr div{display:flex;align-items:baseline;gap:.8em;border-bottom:1.5px solid #79313366}
 .addr dt{font:500 max(9.5px,calc(var(--u)*13)) var(--mono);width:3.4em;opacity:.75} .addr dd{font-weight:700;font-size:max(13px,calc(var(--u)*25));line-height:1.6;margin:0}
 
@@ -117,10 +117,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* 5. countdown */
 #s-count{background:#070404;padding:0;display:block}
 #film,.fin{position:absolute;inset:0 0 var(--bar);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--cream);transition:opacity .8s,visibility .8s;text-align:center}
-#s-count:not(.m-finale) .fin{opacity:0;visibility:hidden;pointer-events:none}
-.skip{position:absolute;right:max(14px,calc(var(--u)*46));top:max(14px,calc(var(--u)*36));opacity:0;visibility:hidden} .m-film .skip,.m-clip .skip{opacity:1;visibility:visible}
+#s-count:not(.m-finale) .fin{transition-duration:.25s;opacity:0;visibility:hidden;pointer-events:none}
+.skip{position:absolute;right:max(14px,calc(var(--u)*46));top:max(14px,calc(var(--u)*36));opacity:0;visibility:hidden} .m-film .skip,.m-clip .skip,.m-clip2 .skip{opacity:1;visibility:visible}
 .play{display:flex;align-items:center;gap:.7em;background:var(--cream);color:var(--wine);font:700 max(13px,calc(var(--u)*18)) var(--mono);padding:.8em 1.4em;border-radius:99px;transition:transform .25s var(--ease)} .play:hover{transform:scale(1.05)} .play svg{width:1em;fill:currentColor}
-.fin{justify-content:flex-end;padding-bottom:max(34px,calc(var(--u)*120))} .fin h2{font-size:max(36px,calc(var(--u)*104));color:var(--cream);text-shadow:0 0 .5em #000,0 0 .2em #000}
+.fin{justify-content:flex-end;gap:max(10px,calc(var(--u)*30));padding-bottom:max(14px,calc(var(--u)*44))} .opened .fin{padding-bottom:max(34px,calc(var(--u)*120))} .opened .open2,.open2[hidden]{display:none} .fin h2{font-size:max(36px,calc(var(--u)*104));color:var(--cream);text-shadow:0 0 .5em #000,0 0 .2em #000}
 #turn{display:none}
 
 @media (orientation:portrait){
@@ -129,7 +129,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   .scene{padding-top:36px} .paper.big{width:95vw}
   #s-open{--w:88vw;--sy:27vh;--up:18vh} .note h2{font-size:13vw} .perch{width:84vw;transform:translate(-53%,-76%)} .sheet{height:min(56vh,120vw)} .sheet.pre{height:min(66vh,140vw)} .paper>.msg{top:44px;left:10%;right:6%;font-size:5.6vw} .paper>.fstamp{width:19vw;bottom:70px}
   #s-post .paper{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:24px 22px} .post-l{padding:0 2px 16px} .stampbox{position:absolute;right:0;top:-4px;height:62px} .stamp{width:44px;height:54px;padding:4px;outline-width:3px;outline-offset:-1.5px} .stamp i{font-size:17px} .mark{width:88px;margin-right:-22px}
-  .say{font-size:5.9vw;margin:66px 0 12px} .addr{display:flex;gap:16px} .addr div{flex:1} .addr dd{font-size:17px}
+  .say{font-size:5vw;margin:66px 0 12px} .addr{display:flex;gap:16px} .addr div{flex:1} .addr dd{font-size:17px}
   #s-photos{padding-top:44px} #s-photos h2{font-size:12vw} .prints{flex-direction:column;gap:0;width:100%} .print{--ph:calc((100vh - 190px)*.262)} .print:nth-child(1){margin-left:-32vw} .print:nth-child(2){margin:-1.2vh 0 0 34vw} .print:nth-child(3){margin:-1.2vh 0 0 -28vw}
   #s-letter .paper{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:28px 26px} .let-l{padding:0 0 12px} .let-l h2{font-size:11.5vw} .sub2{font-size:20px} .date{font-size:12px;margin-top:4px} .let-l{flex-direction:row;align-items:center;justify-content:space-between} .snap{height:27vw;margin:0 6px 0 0} .let-r{border-left:0;border-top:1.5px solid #904c4a99;padding:0 4px} .ruled{--lh:34px;font-size:18.5px} .ruled .c{padding-left:30%}
   .fin h2{font-size:13vw}
@@ -141,13 +141,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 
 /* video sau số 0 */
-.clip{position:absolute;inset:0 0 8%;display:grid;place-items:center;perspective:1400px;visibility:hidden;pointer-events:none} .m-clip .clip{visibility:visible}
-#vid{display:block;width:min(calc(var(--clip)*1vw),calc(var(--clip)*1vh*var(--ar,1.778)));aspect-ratio:var(--ar,1.778);border-radius:6px;background:#000;box-shadow:0 0 0 max(3px,calc(var(--u)*7)) #fbdfc9,0 0 calc(var(--u)*90) #e2525c88;scale:0}
-.in #vid{scale:1;animation:grow 4.2s cubic-bezier(.35,.1,.3,1) both,spin 4.2s cubic-bezier(.3,.2,.25,1) both,flip 4.2s cubic-bezier(.3,.25,.3,1) both}
-.out #vid{animation:away .65s cubic-bezier(.6,-.2,.8,.4) both}
+.clip{position:absolute;inset:0 0 8%;display:grid;place-items:center;perspective:1400px;visibility:hidden;pointer-events:none} .m-clip .clip:not(.two),.m-clip2 .two{visibility:visible}
+#vid,#vid2{display:block;width:min(calc(var(--clip)*1vw),calc(var(--clip)*1vh*var(--ar,1.778)));aspect-ratio:var(--ar,1.778);border-radius:6px;background:#000;box-shadow:0 0 0 max(3px,calc(var(--u)*7)) #fbdfc9,0 0 calc(var(--u)*90) #e2525c88;scale:0}
+.m-clip.in #vid{scale:1;animation:grow 4.2s cubic-bezier(.35,.1,.3,1) both,spin 4.2s cubic-bezier(.3,.2,.25,1) both,flip 4.2s cubic-bezier(.3,.25,.3,1) both}
+.m-clip.out #vid{animation:away .65s cubic-bezier(.6,-.2,.8,.4) both}
+.two{--clip:86} .m-clip2.in #vid2{scale:1;animation:pop .7s cubic-bezier(.3,1.4,.5,1) both} .m-clip2.out #vid2{scale:0;opacity:0;transition:scale .55s cubic-bezier(.6,-.2,.8,.4),opacity .55s} @keyframes pop{0%{scale:.6;opacity:0}100%{scale:1;opacity:1}}
+.words{position:absolute;inset:0 7% 8%;display:flex;flex-wrap:wrap;gap:0 .32em;align-content:center;justify-content:center;font-family:var(--letter);font-weight:700;font-size:max(30px,calc(var(--u)*92));line-height:1.5;color:var(--cream);text-shadow:0 0 .4em #e2525c66;visibility:hidden;pointer-events:none}
+.words i{font-style:normal;opacity:0} .m-words .words{visibility:visible} .m-words .words i{animation:word .5s cubic-bezier(.3,1.5,.5,1) calc(.6s + var(--i)*.45s) both} @keyframes word{0%{opacity:0;transform:translateY(.45em) scale(.8)}100%{opacity:1;transform:none}}
 @keyframes grow{0%{scale:0}88%{scale:1.05}100%{scale:1}}
 @keyframes spin{0%{rotate:-1080deg}86%{rotate:7deg}94%{rotate:-3deg}100%{rotate:0deg}}
 @keyframes flip{0%{transform:rotateX(720deg) rotateY(-1440deg)}100%{transform:none}}
 @keyframes away{to{scale:0;rotate:540deg;transform:rotateY(360deg)}}
 .unmute{position:absolute;left:50%;top:max(14px,calc(var(--u)*36));translate:-50%}
-@media(prefers-reduced-motion:reduce){.in #vid,.out #vid{animation:none;scale:1;transition:opacity .25s} .out #vid{opacity:0}}
+@media(prefers-reduced-motion:reduce){.words i{opacity:1!important} .m-clip.in #vid,.m-clip2.in #vid2{animation:none;scale:1;transition:opacity .25s} .m-clip.out #vid,.m-clip2.out #vid2{opacity:0}}
