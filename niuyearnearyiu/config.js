@@ -10,13 +10,7 @@ window.CARD_CONFIG = {
   // ---------- 1. MÀN MỞ ĐẦU (con ếch) ----------
   opening: {
     // Tờ giấy đầu tiên; bấm ngôi sao thì con ếch mới hiện
-    before: {
-      heading: "Before you open this…",
-      text: [
-        "Trước khi mở món quà này, anh chỉ muốn em biết rằng em quan trọng với anh đến nhường nào. Anh đã tự tay làm nó, từng chút một, mong là em sẽ mỉm cười khi mình cùng bước sang năm mới.",
-        "Cảm ơn em vì đã là người anh thương nhất.",
-      ],
-    },
+    before: { heading: "Before you open this…" },
     // Mỗi dòng hiện lần lượt; dòng cuối in đậm và có trái tim
     lines: [
       "Congrats!",
@@ -61,8 +55,9 @@ window.CARD_CONFIG = {
   // ---------- 5. ĐẾM NGƯỢC 10 → 0 ----------
   countdown: {
     beat: 1.15,                                   // mỗi số kéo dài bao nhiêu giây
-    // Có video riêng? Điền đường dẫn, ví dụ "video/countdown.mp4".
+    // Video chiếu sau số 0, trước Happy New Year. Để trống "" thì bỏ qua đoạn này.
     video: "",
+    videoSize: 0.6,                               // cỡ video so với màn hình (0.6 = 60%)
     finalHeading: "Happy New Year",
     finalText: "Chúc mừng năm mới, Chíp.",
   },
