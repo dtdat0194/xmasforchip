@@ -57,6 +57,7 @@ window.CARD_CONFIG = {
 
   // ---------- 5. ĐẾM NGƯỢC 10 → 0 ----------
   countdown: {
+    fireworksVolume: 0.8,                         // tiếng pháo hoa ở trang cuối, 0 = tắt
     beat: 1.15,                                   // mỗi số kéo dài bao nhiêu giây
     // Video chiếu sau số 0, trước Happy New Year. Để trống "" thì bỏ qua đoạn này.
     video: "video/newyear.mp4",

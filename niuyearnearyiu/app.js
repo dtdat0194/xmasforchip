@@ -90,9 +90,10 @@ const clear=m=>{for(const[x,y]of m)for(let o=-1;o<2;o++)if(x+o>=0&&x+o<cols)G[y*
 function drawMask(m,a,t,edge,fills){for(const[x,y,k]of m){const h=((x*73856093^y*19349663)>>>0)%997/997;
     if(a<1&&h>a){if(h<a+.25)put(x,y,'.',8);continue}
     if(k){put(x,y,k,edge);continue}const l=Math.sin(x*.09+y*.14-t*1.6);put(x,y,FILL[Math.floor(h*7+t*1.5+h*9)%7],fills[l>.45?0:l>-.5?1:2])}}
-function boom(x,y,s=1){const n=(RM?60:90)*s|0,k=[0,1,3,4,5][Math.random()*5|0],k2=Math.random()<.4?0:k,ring=Math.random()<.35;
+const FW=window.Fireworks;if(FW&&cd.fireworksVolume!=null)FW.volume=cd.fireworksVolume;
+function boom(x,y,s=1){if(mode==='finale')FW?.boom((x/cols-.5)*1.5,s);const n=(RM?60:90)*s|0,k=[0,1,3,4,5][Math.random()*5|0],k2=Math.random()<.4?0:k,ring=Math.random()<.35;
   for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*6.283,q=Math.sqrt(1-u*u),v=(13+(ring?0:Math.random()*6))*s;parts.push({x,y,vx:Math.cos(a)*q*v*1.72,vy:u*v,t:0,l:1.3+Math.random()*1.1,c:i%3?k:k2})}}
-function rocket(){parts.push({r:1,x:cols*(.1+Math.random()*.8),y:rows*.84,ty:rows*(.12+Math.random()*.33),t:0})}
+function rocket(){const x=cols*(.1+Math.random()*.8),ty=rows*(.12+Math.random()*.33);parts.push({r:1,x,y:rows*.84,ty,t:0});if(mode==='finale')FW?.rise((x/cols-.5)*1.5,(.84-ty/rows)/.75)}
 function particles(dt){const old=parts;parts=[];for(const p of old){p.t+=dt;
     if(p.r){p.y-=dt*rows*.75;put(p.x,p.y,'|',0);put(p.x,p.y+1,':',3);put(p.x,p.y+2,'.',8);if(p.y<=p.ty)boom(p.x,p.y,.75+Math.random()*.6);else parts.push(p);continue}
     const d=Math.exp(-1.9*dt);p.vx*=d;p.vy=p.vy*d+4.2*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const q=p.t/p.l;if(q>=1)continue;parts.push(p);
@@ -151,7 +152,7 @@ function frame(ts){raf=requestAnimationFrame(frame);if(!G||ts-lastF<(RM?200:30))
     else{if(t>nextFw){rocket();if(e<9)rocket();nextFw=t+(e<9?.32:.9)+Math.random()*(e<9?.35:.9)}particles(dt)}
     if(e>.7){const w=innerWidth>innerHeight,m=mask('2027',w?(innerHeight<450?.29:.34):.3,w?.62:.88);clear(m);drawMask(m,RM?1:Math.min(1,(e-.7)/1.4),t,0,[0,5,1])}}
   flush()}
-function setMode(m){mode=m;for(const k of['film','finale','clip','words','clip2'])K.classList.toggle('m-'+k,k===m);
+function setMode(m){mode=m;FW?.active(m==='finale');for(const k of['film','finale','clip','words','clip2'])K.classList.toggle('m-'+k,k===m);
   if(m==='finale'){f0=performance.now()/1000;parts=[];nextFw=0;if(!RM)[.24,.76,.5].forEach((x,i)=>boom(cols*x,rows*(.3+.1*(i%2)),1.35))}
   $('.fin').inert=m!=='finale';bar()}
 function play(){stopVid();K.classList.remove('opened');P=null;warp=[];startAt=performance.now()+350;setMode('film')}
@@ -176,7 +177,7 @@ if(useVideo){vid.poster=cd.video.replace(/\.\w+$/,'.jpg');vid.src=cd.video;addEv
 $('.open2').hidden=!ex.video;
 $('.open2').onclick=()=>{vid2.poster=ex.video.replace(/\.\w+$/,'.jpg');vid2.src=ex.video;vid2.load();setMode('words');clipT=setTimeout(()=>show(vid2,'clip2'),600+wordsP.children.length*450+1700)};
 $('.skip').onclick=()=>mode==='film'?toClip():endClip();
-const count={enter(){layout();lastF=0;play();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)},leave(){cancelAnimationFrame(raf);stopVid();mode=''},seek(e){startAt=performance.now()-e*BEAT*1000}};
+const count={enter(){layout();lastF=0;play();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)},leave(){cancelAnimationFrame(raf);stopVid();mode='';FW?.active(false)},seek(e){startAt=performance.now()-e*BEAT*1000}};
 
 /* ---------- điều hướng ---------- */
 const STEPS=[[O,opening,0],[O,opening,1],[PC,post],[H,photos],[L,letter],[K,count]],FIRST=[0,2,3,4,5];let at=-1;
