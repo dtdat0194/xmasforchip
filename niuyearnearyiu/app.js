@@ -156,22 +156,25 @@ function setMode(m){mode=m;for(const k of['film','finale','clip','words','clip2'
   $('.fin').inert=m!=='finale';bar()}
 function play(){stopVid();K.classList.remove('opened');P=null;warp=[];startAt=performance.now()+350;setMode('film')}
 /* hai video. 1: sau số 0, từ tâm xoay đảo lớn dần. 2: sau nút "Open this". Hết video thì tắt hẳn rồi về Happy New Year */
-const unm=$('.unmute');let cur=null;
+const unm=$('.unmute');let cur=null,begun=false;
 function stopVid(){clearTimeout(clipT);cur=null;vid.pause();vid2.pause();K.classList.remove('in','out');unm.hidden=true}
 function endClip(){if(!cur||K.classList.contains('out'))return;clearTimeout(clipT);if(mode==='clip2')K.classList.add('opened');cur.pause();K.classList.add('out');clipT=setTimeout(()=>{stopVid();setMode('finale')},RM?250:650)}
-function show(v,m){f0=performance.now()/1000;parts=[];nextFw=0;setMode(m);cur=v;v.muted=false;try{v.currentTime=0}catch{}
-  clipT=setTimeout(()=>{stopVid();setMode('finale')},15000);                                     // mạng quá chậm: không để màn hình treo
+// hiện xong hoàn toàn (đứng yên ở khung hình đầu) rồi mới bắt đầu chạy và phát tiếng
+function show(v,m){f0=performance.now()/1000;parts=[];nextFw=0;setMode(m);cur=v;begun=false;v.pause();v.muted=false;try{v.currentTime=0}catch{}
+  K.classList.add('in');clipT=setTimeout(()=>begin(v),RM?400:m==='clip'?4350:850)}
+function begin(v){begun=true;clipT=setTimeout(()=>{stopVid();setMode('finale')},15000);          // mạng quá chậm: không để màn hình treo
+  if(document.hidden)return;
   v.play().catch(e=>{if(e.name!=='NotAllowedError'||cur!==v)return;v.muted=true;unm.hidden=false;v.play().catch(()=>{})})}
 const toClip=()=>useVideo?show(vid,'clip'):setMode('finale');
-[vid,vid2].forEach((v,i)=>{v.onplaying=()=>{if(cur!==v)return v.pause();clearTimeout(clipT);K.classList.add('in')};v.onended=()=>{if(cur===v)endClip()};
+[vid,vid2].forEach((v,i)=>{v.onplaying=()=>{if(cur!==v||!begun)return v.pause();clearTimeout(clipT)};v.onended=()=>{if(cur===v)endClip()};
   v.onloadedmetadata=()=>{if(v.videoHeight)v.style.setProperty('--ar',v.videoWidth/v.videoHeight)};
   v.onerror=()=>{if(!i)useVideo=false;if(cur===v){stopVid();setMode('finale')}}});
 unm.onclick=()=>{if(cur)cur.muted=false;unm.hidden=true};
 // iPhone chỉ cho video có tiếng tự chạy nếu nó được nạp ngay trong một lần chạm
-if(useVideo){vid.src=cd.video;addEventListener('click',()=>vid.load(),{once:true,capture:true})}
+if(useVideo){vid.poster=cd.video.replace(/\.\w+$/,'.jpg');vid.src=cd.video;addEventListener('click',()=>vid.load(),{once:true,capture:true})}
 (ex.text||'').split(/\s+/).forEach((w,i)=>{if(i)wordsP.append(' ');const n=el('i','',w);n.style.setProperty('--i',i);wordsP.append(n)});
 $('.open2').hidden=!ex.video;
-$('.open2').onclick=()=>{vid2.src=ex.video;vid2.load();setMode('words');clipT=setTimeout(()=>show(vid2,'clip2'),600+wordsP.children.length*450+1700)};
+$('.open2').onclick=()=>{vid2.poster=ex.video.replace(/\.\w+$/,'.jpg');vid2.src=ex.video;vid2.load();setMode('words');clipT=setTimeout(()=>show(vid2,'clip2'),600+wordsP.children.length*450+1700)};
 $('.skip').onclick=()=>mode==='film'?toClip():endClip();
 const count={enter(){layout();lastF=0;play();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)},leave(){cancelAnimationFrame(raf);stopVid();mode=''},seek(e){startAt=performance.now()-e*BEAT*1000}};
 
@@ -185,6 +188,6 @@ function go(n){n=Math.max(0,Math.min(STEPS.length-1,n));if(n===at)return;const o
 $$('[data-next]').forEach(b=>b.onclick=()=>go(at+1));$('.back').onclick=()=>go(at-1);$('.restart').onclick=()=>{post.reset();letter.reset();go(0)};
 addEventListener('keydown',e=>{if(e.key==='Escape')return closeBox();if(!box.hidden||e.target===vid||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight')go(at+1);else if(e.key==='ArrowLeft')go(at-1)});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(at===5){parts=[];layout()}if(at===2)bq?.resize?.()},120)});
-document.addEventListener('visibilitychange',()=>{if(at===2&&bqStarted)document.hidden?bq.pause():bq.resume();if(at===5&&cur)document.hidden?cur.pause():cur.play().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(at===2&&bqStarted)document.hidden?bq.pause():bq.resume();if(at===5&&cur&&begun)document.hidden?cur.pause():cur.play().catch(()=>{})});
 Promise.race([Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))),new Promise(r=>setTimeout(r,2500))]).then(()=>{$$('.paper').forEach(tear);const s=+Q.get('scene');go(s>=1&&s<=5?FIRST[s-1]+(s===1&&Q.get('step')==='2'?1:0):0);if(s===5&&Q.get('at'))count.seek(+Q.get('at'))});
 })();
