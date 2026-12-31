@@ -196,7 +196,7 @@ function renderWrapped() {
     .map(
       (s) => `<article class="stat">
         <p class="stat-label">${s.label}</p>
-        <p class="stat-value">${s.value}</p>
+        <p class="stat-value${s.value.length <= 24 ? " is-tight" : ""}">${s.value}</p>
       </article>`
     )
     .join("");

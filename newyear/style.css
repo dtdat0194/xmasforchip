@@ -420,12 +420,18 @@ body {
 
 .stat-value {
   margin: 0;
-  padding: 8px 6px 9px;
+  padding: 8px 4px 9px;
   font-family: var(--font-type);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.35;
   text-align: center;
   color: var(--ink);
+}
+
+.stat-value.is-tight {
+  white-space: nowrap;
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
 }
 
 .sound {
