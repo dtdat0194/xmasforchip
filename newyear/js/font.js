@@ -43,6 +43,21 @@ const G = {
 
 export const GLYPH_W = 5;
 export const GLYPH_H = 7;
+export const TALL_H = 9;
+
+/** Taller 5x9 digits for the phone 2027 scene, where 2x 5x7 will not fit. */
+const TALL = {
+  0: [" ### ", "#   #", "#   #", "#  ##", "# # #", "##  #", "#   #", "#   #", " ### "],
+  1: ["  #  ", " ##  ", "# #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "#####"],
+  2: [" ### ", "#   #", "    #", "    #", "   # ", "  #  ", " #   ", "#    ", "#####"],
+  3: [" ### ", "#   #", "    #", "    #", "  ## ", "    #", "    #", "#   #", " ### "],
+  4: ["   # ", "  ## ", " # # ", "#  # ", "#  # ", "#####", "   # ", "   # ", "   # "],
+  5: ["#####", "#    ", "#    ", "#### ", "    #", "    #", "    #", "#   #", " ### "],
+  6: [" ### ", "#    ", "#    ", "#    ", "#### ", "#   #", "#   #", "#   #", " ### "],
+  7: ["#####", "    #", "    #", "   # ", "   # ", "  #  ", "  #  ", "  #  ", "  #  "],
+  8: [" ### ", "#   #", "#   #", "#   #", " ### ", "#   #", "#   #", "#   #", " ### "],
+  9: [" ### ", "#   #", "#   #", "#   #", " ####", "    #", "    #", "    #", " ### "],
+};
 
 const B = {
   " ": ["    ", "    ", "    ", "    ", "    ", "    ", "    "],
@@ -137,12 +152,18 @@ export function stampSpacedCentered(grid, text, cols, y, color, scale = 1, gapCe
 }
 
 export function inkCells(text, scale = 1, gap = 1) {
+  return inkCellsSpaced(text, scale, gap * scale);
+}
+
+/** Ink cells with gaps counted in grid columns, independent of scale. */
+export function inkCellsSpaced(text, scale = 1, gapCells = 1, tall = false) {
   const cells = [];
   const s = String(text);
+  const h = tall ? TALL_H : GLYPH_H;
   let cx = 0;
   for (let i = 0; i < s.length; i++) {
-    const rows = glyph(s[i]);
-    for (let r = 0; r < GLYPH_H; r++) {
+    const rows = tall ? TALL[s[i]] || TALL[0] : glyph(s[i]);
+    for (let r = 0; r < h; r++) {
       for (let c = 0; c < GLYPH_W; c++) {
         if (rows[r][c] === " ") continue;
         for (let sy = 0; sy < scale; sy++) {
@@ -152,9 +173,15 @@ export function inkCells(text, scale = 1, gap = 1) {
         }
       }
     }
-    cx += (GLYPH_W + gap) * scale;
+    cx += GLYPH_W * scale + gapCells;
   }
   return cells;
+}
+
+export function measureTall(text, gapCells = 2) {
+  const n = String(text).length;
+  if (!n) return { w: 0, h: TALL_H };
+  return { w: n * GLYPH_W + (n - 1) * gapCells, h: TALL_H };
 }
 
 export function fitScale(text, cols, maxScale, gap = 1) {

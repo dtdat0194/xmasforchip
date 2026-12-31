@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { PAL, hash, clamp, rgba } from "./grid.js";
-import { measure, inkCells, fitScale, GLYPH_H, measureSpaced, stampSpacedCentered } from "./font.js";
+import { measure, inkCells, inkCellsSpaced, fitScale, GLYPH_H, measureSpaced, measureTall, stampSpacedCentered } from "./font.js";
 import { imageToAscii, placeholderArt, loadImage } from "./ascii.js";
 
 export const SCENE_IDS = [
@@ -120,7 +120,7 @@ export function createShow(audio, reduceMotion) {
   }
 
   function holdBurst(gx, gy, layout) {
-    launchFirework(gx, gy, layout, true);
+    if (!launchFirework(gx, gy, layout, true, false)) return;
     const fw = sky.fireworks[sky.fireworks.length - 1];
     fw.x = fw.tx;
     fw.y = fw.ty;
@@ -132,11 +132,69 @@ export function createShow(audio, reduceMotion) {
     }
   }
 
-  function launchFirework(gx, gy, layout, big) {
-    const max = reduceMotion ? 2 : 5;
-    if (sky.fireworks.length >= max) sky.fireworks.shift();
-    const targetY = clamp(gy, (layout.safeTop || 3) + 1, layout.ROWS * 0.58);
-    const targetX = clamp(gx, 2, layout.COLS - 3);
+  function burstCap(layout) {
+    if (reduceMotion) return 1;
+    return layout.COLS < 50 ? 2 : 3;
+  }
+
+  function autoLaunchReady(layout) {
+    if (sky.fireworks.length >= burstCap(layout)) return false;
+    if (sky.fireworks.some((fw) => fw.phase === "rise")) return false;
+    if (sky.fireworks.some((fw) => fw.phase === "burst" && fw.age < 0.5)) return false;
+    return true;
+  }
+
+  function burstCeiling(layout) {
+    if (state.id === "midnight" && state.yearOy) return Math.max((layout.safeTop || 3) + 3, state.yearOy - 5);
+    return layout.ROWS * 0.4;
+  }
+
+  function clearFireworks() {
+    sky.fireworks = [];
+    sky.sparks = [];
+  }
+
+  function spreadBurst(gx, gy, layout) {
+    const minX = 4;
+    const maxX = layout.COLS - 5;
+    const minY = (layout.safeTop || 3) + 2;
+    const maxY = burstCeiling(layout);
+    const minSep = layout.COLS < 50 ? 14 : 22;
+    let bestX = clamp(gx, minX, maxX);
+    let bestY = clamp(gy, minY, maxY);
+    let best = -1;
+    const tries = sky.fireworks.length ? 10 : 1;
+    for (let i = 0; i < tries; i++) {
+      const x = i === 0 ? clamp(gx, minX, maxX) : minX + Math.random() * (maxX - minX);
+      const y = i === 0 ? clamp(gy, minY, maxY) : minY + Math.random() * (maxY - minY);
+      let nearest = 999;
+      for (const fw of sky.fireworks) {
+        const d = Math.hypot(x - fw.tx, (y - fw.ty) * 1.35);
+        if (d < nearest) nearest = d;
+      }
+      if (!sky.fireworks.length) return { x, y };
+      const score = nearest >= minSep ? nearest + 40 : nearest;
+      if (score > best) {
+        best = score;
+        bestX = x;
+        bestY = y;
+      }
+    }
+    return { x: bestX, y: bestY };
+  }
+
+  function launchFirework(gx, gy, layout, big, spread = false) {
+    const max = burstCap(layout);
+    if (sky.fireworks.length >= max) return false;
+    const maxY = state.id === "midnight" ? burstCeiling(layout) : layout.ROWS * 0.58;
+    const spot = spread
+      ? spreadBurst(gx, gy, layout)
+      : {
+          x: clamp(gx, 2, layout.COLS - 3),
+          y: clamp(gy, (layout.safeTop || 3) + 1, maxY),
+        };
+    const targetX = spot.x;
+    const targetY = spot.y;
     sky.fireworks.push({
       x: targetX,
       y: layout.ROWS - 6,
@@ -150,16 +208,18 @@ export function createShow(audio, reduceMotion) {
       age: 0,
     });
     audio.play("whoosh");
+    return true;
   }
 
   function burst(fw, layout) {
     fw.phase = "burst";
     fw.age = 0;
     const n = reduceMotion ? 36 : fw.big ? 128 : 104;
+    const unit = clamp(layout.COLS / 100, 0.5, 1) * (state.id === "midnight" ? 0.7 : 1);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.18;
       const ring = i % 3;
-      const sp = (fw.big ? 15 : 13) * (0.42 + ring * 0.22 + Math.random() * 0.45);
+      const sp = (fw.big ? 15 : 13) * unit * (0.42 + ring * 0.22 + Math.random() * 0.45);
       fw.parts.push({
         x: fw.x,
         y: fw.y,
@@ -167,7 +227,7 @@ export function createShow(audio, reduceMotion) {
         vy: Math.sin(a) * sp * 0.72,
         ch: FW_GLYPHS[i % FW_GLYPHS.length],
         color: FW_COLORS[(i + ((Math.random() * 3) | 0)) % FW_COLORS.length],
-        life: 1.35 + Math.random() * 0.75,
+        life: 1.15 + Math.random() * 0.55,
         age: 0,
       });
     }
@@ -320,11 +380,30 @@ export function createShow(audio, reduceMotion) {
 
   function prepareYearFall(layout) {
     const box = contentBox(layout);
-    const scale = fitScale("2027", box.w - 2, layout.COLS >= 48 ? 2 : 1);
-    const { w, h } = measure("2027", scale);
+    const gap = 2;
+    const room = Math.max(16, box.w - 4);
+    let scale = 1;
+    let tall = false;
+    let w;
+    let h;
+    let cells;
+    if (measureSpaced("2027", 2, gap).w <= room) {
+      scale = 2;
+      ({ w, h } = measureSpaced("2027", 2, gap));
+      cells = inkCellsSpaced("2027", 2, gap);
+    } else if (measureTall("2027", gap).w <= room) {
+      tall = true;
+      ({ w, h } = measureTall("2027", gap));
+      cells = inkCellsSpaced("2027", 1, gap, true);
+    } else {
+      ({ w, h } = measureSpaced("2027", 1, gap));
+      cells = inkCellsSpaced("2027", 1, gap);
+    }
     const ox = box.x + Math.floor((box.w - w) / 2);
-    const oy = Math.floor(layout.ROWS * 0.28);
-    const cells = inkCells("2027", scale);
+    const top = (layout.safeTop || 3) + 2;
+    const oy = Math.max(top + 5, Math.floor(layout.ROWS * 0.32));
+    state.yearGap = gap;
+    state.yearTall = tall;
     state.yearFall = cells.map((c, i) => ({
       tx: ox + c.x,
       ty: oy + c.y,
@@ -339,6 +418,7 @@ export function createShow(audio, reduceMotion) {
     state.yearW = w;
     state.yearH = h;
     state.yearScale = scale;
+    state.yearCells = cells.length;
   }
 
   async function preparePhoto(layout) {
@@ -505,12 +585,13 @@ export function createShow(audio, reduceMotion) {
           state.greetN = Math.min(greet.length, state.greetN + dt * (reduceMotion ? 40 : 16));
         }
         state.fwTimer += dt;
-        if (state.fwTimer > (reduceMotion ? 1.4 : 0.55)) {
+        if (state.fwTimer > (reduceMotion ? 1.8 : 1.15) && autoLaunchReady(layout)) {
           state.fwTimer = 0;
           launchFirework(
             4 + Math.random() * (layout.COLS - 8),
-            4 + Math.random() * layout.ROWS * 0.35,
+            4 + Math.random() * Math.max(4, (state.yearOy || layout.ROWS * 0.26) - 6),
             layout,
+            true,
             true
           );
         }
@@ -590,13 +671,14 @@ export function createShow(audio, reduceMotion) {
       const sig = CONFIG.finale.signoff;
       if (state.finaleN < sig.length) state.finaleN = Math.min(sig.length, state.finaleN + dt * 10);
       state.fwTimer += dt;
-      if (state.fwTimer > (reduceMotion ? 1.6 : 0.7)) {
+      if (state.fwTimer > (reduceMotion ? 1.8 : 1.2) && autoLaunchReady(layout)) {
         state.fwTimer = 0;
         launchFirework(
           3 + Math.random() * (layout.COLS - 6),
-          3 + Math.random() * layout.ROWS * 0.32,
+          3 + Math.random() * layout.ROWS * 0.28,
           layout,
-          false
+          false,
+          true
         );
       }
     }
@@ -625,15 +707,20 @@ export function createShow(audio, reduceMotion) {
   }
 
   function drawMidnight(grid, layout) {
-    grid.wipeRect(state.yearOx - 2, state.yearOy - 2, state.yearOx + state.yearW + 1, state.yearOy + state.yearH + 3, 51);
+    const greetY = state.yearOy + state.yearH + 2;
+    grid.wipeRect(state.yearOx - 2, state.yearOy - 2, state.yearOx + state.yearW + 1, greetY, 51);
+    grid.wipeRect(1, greetY, layout.COLS - 2, greetY, 51);
     for (const p of state.yearFall) {
       if (state.t < p.delay) continue;
       const ch = p.landed ? "#" : DECODE[Math.floor(p.y + state.clock * 10) % DECODE.length];
       grid.put(p.x, p.y, ch, p.landed ? PAL.gold(1) : PAL.ice(0.8), 52);
     }
     if (state.midnightShow) {
-      const g = CONFIG.midnight.greeting.slice(0, Math.floor(state.greetN));
-      grid.textCenter(layout.COLS, state.yearOy + state.yearH + 2, g + (Math.floor(state.greetN) < CONFIG.midnight.greeting.length ? "_" : ""), PAL.warm(0.95), 41);
+      const full = CONFIG.midnight.greeting;
+      const n = Math.floor(state.greetN);
+      const g = full.slice(0, n);
+      const cursor = n < full.length ? "_" : "";
+      grid.textCenter(layout.COLS, greetY, g + cursor, PAL.warm(0.95), 53);
     }
   }
 
@@ -996,6 +1083,7 @@ export function createShow(audio, reduceMotion) {
     skyTap,
     launchFirework,
     holdBurst,
+    clearFireworks,
     fastForward,
     canAdvance,
     toggleBucket,

@@ -286,6 +286,11 @@ window.newyear = {
   replay,
   launchFirework(x, y) { show.launchFirework(x ?? layout.COLS / 2, y ?? layout.ROWS * 0.28, layout, true); },
   holdBurst(x, y) { show.holdBurst(x ?? layout.COLS / 2, y ?? layout.ROWS * 0.28, layout); },
+  get fireworkCount() { return show.sky.fireworks.length; },
+  get fireworks() {
+    return show.sky.fireworks.map((fw) => ({ tx: fw.tx, ty: fw.ty, phase: fw.phase }));
+  },
+  clearFireworks() { show.clearFireworks(); },
   fastForward() { show.fastForward(layout); },
   setPhotoSrc(i, src) {
     if (CONFIG.photos[i]) CONFIG.photos[i].src = src;
